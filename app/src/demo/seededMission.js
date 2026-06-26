@@ -39,6 +39,7 @@ export const seededEvidenceMatches = [
       'Finance Tracker API and Inventory System used FastAPI, SQLAlchemy, authentication, and backend route design.',
     verdict: 'Strong',
     reason: 'Direct backend API project evidence.',
+    tags: ['fastapi', 'backend_api'],
   },
   {
     id: 'ev_database',
@@ -47,6 +48,7 @@ export const seededEvidenceMatches = [
       'Inventory System used PostgreSQL and SQLAlchemy. Finance Tracker used SQLite/PostgreSQL concepts.',
     verdict: 'Strong',
     reason: 'Direct SQL and database project evidence.',
+    tags: ['postgresql', 'sqlalchemy', 'transactions'],
   },
   {
     id: 'ev_docker',
@@ -56,6 +58,7 @@ export const seededEvidenceMatches = [
     verdict: 'Strong',
     reason:
       'Strong practical evidence, but interview explanation risk remains high.',
+    tags: ['docker_compose_networking', 'service_discovery'],
   },
   {
     id: 'ev_concurrency',
@@ -64,6 +67,7 @@ export const seededEvidenceMatches = [
       'Concurrent Key-Value Store used C++17, thread pool, mutexes, and condition variables.',
     verdict: 'Strong',
     reason: 'Good practical concurrency evidence.',
+    tags: ['concurrency', 'race_condition_explanation'],
   },
   {
     id: 'ev_cloud',
@@ -71,6 +75,7 @@ export const seededEvidenceMatches = [
     candidateEvidence: 'No direct AWS project evidence found.',
     verdict: 'Missing',
     reason: 'Cloud exposure is not strongly demonstrated.',
+    tags: ['cloud'],
   },
 ];
 
@@ -148,17 +153,20 @@ export const seededMockFeedback = {
 
 export const seededWeaknessMemory = [
   {
-    label: 'Docker explanation',
+    tag: 'docker_compose_networking',
+    label: 'Docker Compose networking',
     before: 1,
     after: 2,
   },
   {
+    tag: 'project_specificity',
     label: 'Project specificity',
     before: 0,
     after: 1,
   },
   {
-    label: 'Compose networking',
+    tag: 'service_discovery',
+    label: 'Service discovery',
     before: 0,
     after: 1,
   },

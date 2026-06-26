@@ -10,7 +10,7 @@ const importanceWeight = {
   "Nice-to-have": 1,
 };
 
-export function calculateEvidenceFitScore(requirements, evidenceMatches) {
+export function calculateEvidenceFit(requirements, evidenceMatches) {
   let earned = 0;
   let possible = 0;
 
@@ -20,7 +20,7 @@ export function calculateEvidenceFitScore(requirements, evidenceMatches) {
     );
 
     const weight = importanceWeight[requirement.importance] ?? 1;
-    const score = verdictScore[match?.verdict ?? "Missing"] ?? 0;
+    const score = verdictScore[match?.verdict ?? 'Missing'] ?? 0;
 
     earned += score * weight;
     possible += weight;
@@ -32,34 +32,53 @@ export function calculateEvidenceFitScore(requirements, evidenceMatches) {
 }
 
 export function getDecisionFromEvidenceFit(score) {
-  if (score >= 80) return "Apply";
-  if (score >= 60) return "Maybe";
-  return "Practice first";
+  if (score >= 80) return 'Apply';
+  if (score >= 60) return 'Maybe';
+  return 'Practice first';
 }
 
-export function calculateInterviewRiskScore(evidenceMatches, weaknessMemory) {
-  const risks = evidenceMatches.map((match) => {
+export function calculateRisk(evidenceMatches, weaknessMemory) {
+  const riskScores = evidenceMatches.map((match) => {
     const hasWeakness = weaknessMemory.some((weakness) =>
       match.tags?.includes(weakness.tag)
     );
 
-    if (match.verdict === "Strong" && !hasWeakness) return 20;
-    if (match.verdict === "Strong" && hasWeakness) return 65;
-    if (match.verdict === "Partial" && !hasWeakness) return 55;
-    if (match.verdict === "Partial" && hasWeakness) return 80;
+    if (match.verdict === 'Strong' && !hasWeakness) return 20;
+    if (match.verdict === 'Strong' && hasWeakness) return 65;
+    if (match.verdict === 'Partial' && !hasWeakness) return 55;
+    if (match.verdict === 'Partial' && hasWeakness) return 80;
 
     return 85;
   });
 
-  const topThree = risks.sort((a, b) => b - a).slice(0, 3);
-  const average = topThree.reduce((sum, value) => sum + value, 0) / topThree.length;
+  const topThree = riskScores.sort((a, b) => b - a).slice(0, 3);
 
-  return Math.round(average);
+  if (topThree.length === 0) return 0;
+
+  return Math.round(
+    topThree.reduce((total, score) => total + score, 0) / topThree.length
+  );
 }
 
 export function getRiskLevel(score) {
-  if (score <= 30) return "Low";
-  if (score <= 55) return "Medium";
-  if (score <= 75) return "Medium-High";
-  return "High";
+  if (score <= 30) return 'Low';
+  if (score <= 55) return 'Medium';
+  if (score <= 75) return 'Medium-High';
+  return 'High';
+}
+
+export function getNextAction({ evidenceFitScore, riskScore }) {
+  if (evidenceFitScore >= 80 && riskScore >= 56) {
+    return 'Practice high-risk explanation areas before applying.';
+  }
+
+  if (evidenceFitScore >= 80 && riskScore < 56) {
+    return 'Apply and do light interview revision.';
+  }
+
+  if (evidenceFitScore >= 60) {
+    return 'Improve missing evidence and practice before applying.';
+  }
+
+  return 'Do not apply yet. Build stronger project evidence first.';
 }

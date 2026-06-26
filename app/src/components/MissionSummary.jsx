@@ -1,43 +1,43 @@
 import { Badge, Card, Group, SimpleGrid, Text, Title } from '@mantine/core';
 
-export default function MissionSummary() {
+export default function MissionSummary({ mission }) {
   return (
     <Card withBorder radius="md" p="lg">
       <Group justify="space-between" mb="md">
         <div>
-          <Title order={3}>Acme AI</Title>
-          <Text c="dimmed">Backend Developer</Text>
+          <Title order={3}>{mission.companyName}</Title>
+          <Text c="dimmed">{mission.roleTitle}</Text>
         </div>
 
         <Badge size="lg" variant="light">
-          practice_plan_updated
+          {mission.status}
         </Badge>
       </Group>
 
       <SimpleGrid cols={{ base: 1, sm: 4 }}>
         <div>
           <Text size="xs" c="dimmed">Decision</Text>
-          <Text fw={800}>Apply</Text>
+          <Text fw={800}>{mission.decision}</Text>
         </div>
 
         <div>
           <Text size="xs" c="dimmed">Evidence Fit</Text>
-          <Text fw={800}>89/100</Text>
+          <Text fw={800}>{mission.evidenceFitScore}/100</Text>
         </div>
 
         <div>
           <Text size="xs" c="dimmed">Interview Risk</Text>
-          <Text fw={800}>Medium-High</Text>
+          <Text fw={800}>{mission.riskLevel}</Text>
         </div>
 
         <div>
           <Text size="xs" c="dimmed">Risk Score</Text>
-          <Text fw={800}>68/100</Text>
+          <Text fw={800}>{mission.riskScore}/100</Text>
         </div>
       </SimpleGrid>
 
       <Text mt="md">
-        <b>Next Action:</b> Practice Docker Compose networking and transaction rollback before applying.
+        <b>Next Action:</b> {mission.nextAction}
       </Text>
     </Card>
   );
