@@ -1,5 +1,5 @@
 import { Alert, Button, Group, Stack, Text } from '@mantine/core';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 
 import EvidenceFitTable from '../components/EvidenceFitTable';
@@ -21,12 +21,15 @@ import { DEMO_MISSION_STORAGE_KEY } from '../storage/storageKeys';
 import { evaluateMockAnswer } from '../workflows/evaluateMockAnswer';
 
 export default function MissionDetail() {
+  const lemmaSyncInFlightRef = useRef(false);
+
   const [missionState, setMissionState] = useState(() =>
     loadState(DEMO_MISSION_STORAGE_KEY, null)
   );
 
-  const [lemmaSyncStatus, setLemmaSyncStatus] = useState(null);
-  const [isSyncingLemma, setIsSyncingLemma] = useState(false);
+  const [lemmaSyncLoading, setLemmaSyncLoading] = useState(false);
+  const [lemmaSyncResult, setLemmaSyncResult] = useState(null);
+  const [lemmaSyncError, setLemmaSyncError] = useState(null);
 
   useEffect(() => {
     if (missionState) {
@@ -41,13 +44,19 @@ export default function MissionDetail() {
     });
 
     setMissionState(updatedMissionState);
+    setLemmaSyncResult(null);
+    setLemmaSyncError(null);
   }
 
   async function handleSyncToLemma() {
-    if (!missionState) return;
+    if (lemmaSyncInFlightRef.current) {
+      return;
+    }
 
-    setIsSyncingLemma(true);
-    setLemmaSyncStatus(null);
+    lemmaSyncInFlightRef.current = true;
+    setLemmaSyncLoading(true);
+    setLemmaSyncError(null);
+    setLemmaSyncResult(null);
 
     try {
       const result = await syncMissionToLemma({
@@ -55,26 +64,37 @@ export default function MissionDetail() {
         candidateProfile,
       });
 
-      setLemmaSyncStatus({
-        type: 'success',
-        message: `Synced to Lemma: ${JSON.stringify(result.created)}`,
-      });
+      console.log('Lemma sync summary:', result);
+
+      console.table(
+        result.records
+          .filter((record) => record.action === 'created')
+          .map((record) => ({
+            tableName: record.tableName,
+            externalIdField: record.externalIdField,
+            externalId: record.externalId,
+            recordId: record.recordId,
+            reason: record.reason,
+          }))
+      );
+
+      setLemmaSyncResult(result);
     } catch (error) {
       console.error('Lemma sync failed:', error);
-    
-      setLemmaSyncStatus({
-        type: 'error',
-        message:
-          error?.message ||
-          'Lemma Cloud sync is guarded in local development because browser requests from localhost are blocked by CORS. The mission workflow is still saved locally, and the same artifacts are mapped to Lemma-ready tables for candidate profiles, missions, requirements, evidence matches, mock answers, and workflow events.',
-      });
+      setLemmaSyncError(error.message ?? 'Lemma sync failed.');
+    } finally {
+      lemmaSyncInFlightRef.current = false;
+      setLemmaSyncLoading(false);
     }
   }
 
   function handleResetDemo() {
     clearState(DEMO_MISSION_STORAGE_KEY);
     setMissionState(null);
-    setLemmaSyncStatus(null);
+    setLemmaSyncResult(null);
+    setLemmaSyncError(null);
+    lemmaSyncInFlightRef.current = false;
+    setLemmaSyncLoading(false);
   }
 
   if (!missionState) {
@@ -98,19 +118,47 @@ export default function MissionDetail() {
     <Stack gap="lg">
       <Group justify="space-between">
         <Group>
-          <Button onClick={handleSyncToLemma} loading={isSyncingLemma}>
+          <Button
+            onClick={handleSyncToLemma}
+            loading={lemmaSyncLoading}
+            disabled={lemmaSyncLoading}
+          >
             Test Lemma Sync Path
           </Button>
         </Group>
 
-        <Button variant="outline" color="gray" onClick={handleResetDemo}>
+        <Button
+          variant="outline"
+          color="gray"
+          onClick={handleResetDemo}
+          disabled={lemmaSyncLoading}
+        >
           Reset Demo State
         </Button>
       </Group>
 
-      {lemmaSyncStatus && (
-        <Alert color={lemmaSyncStatus.type === 'success' ? 'green' : 'red'}>
-          <Text size="sm">{lemmaSyncStatus.message}</Text>
+      {lemmaSyncResult && (
+        <Alert color="green" title="Lemma sync completed" mt="md">
+          <Text size="sm">Mode: {lemmaSyncResult.mode}</Text>
+
+          <Text size="sm">
+            Created: {lemmaSyncResult.created ?? 0} · Updated:{' '}
+            {lemmaSyncResult.updated ?? 0} · Skipped:{' '}
+            {lemmaSyncResult.skipped ?? 0}
+          </Text>
+
+          {lemmaSyncResult.skipped > 0 && (
+            <Text size="xs" c="dimmed" mt="xs">
+              Some records were skipped because they were already synced or
+              deferred to prevent duplicate writes.
+            </Text>
+          )}
+        </Alert>
+      )}
+
+      {lemmaSyncError && (
+        <Alert color="red" title="Lemma sync failed" mt="md">
+          <Text size="sm">{lemmaSyncError}</Text>
         </Alert>
       )}
 

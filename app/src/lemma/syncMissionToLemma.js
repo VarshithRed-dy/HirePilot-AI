@@ -1,4 +1,77 @@
+// app/src/lemma/syncMissionToLemma.js
+
 import { getInitializedLemmaClient } from './client';
+import { upsertRecord } from './recordSync';
+
+const SYNC_KEYS = {
+  candidate_profiles: 'external_profile_id',
+  job_missions: 'external_mission_id',
+  job_requirements: 'external_requirement_id',
+  evidence_matches: 'external_evidence_id',
+  mock_answers: 'external_mock_answer_id',
+  workflow_events: 'external_event_id',
+};
+
+function shouldUseUpsertSync() {
+  return import.meta.env.VITE_ENABLE_UPSERT_SYNC === 'true';
+}
+
+async function saveLemmaRecord({
+  client,
+  tableName,
+  externalIdField,
+  externalId,
+  payload,
+  onExisting = 'update',
+  allowCreateFailureAsSkip = false,
+}) {
+  if (!shouldUseUpsertSync()) {
+    throw new Error(
+      'Create-only sync is disabled in V2.1. Set VITE_ENABLE_UPSERT_SYNC=true.'
+    );
+  }
+
+  return upsertRecord(
+    client,
+    tableName,
+    externalIdField,
+    externalId,
+    payload,
+    {
+      onExisting,
+      allowCreateFailureAsSkip,
+    }
+  );
+}
+
+function addSyncResult(summary, result) {
+  const action = result?.action ?? 'unknown';
+  const tableName = result?.tableName ?? 'unknown_table';
+
+  summary[action] = (summary[action] ?? 0) + 1;
+
+  if (!summary.tableCounts[tableName]) {
+    summary.tableCounts[tableName] = {
+      created: 0,
+      updated: 0,
+      skipped: 0,
+      unknown: 0,
+    };
+  }
+
+  summary.tableCounts[tableName][action] =
+    (summary.tableCounts[tableName][action] ?? 0) + 1;
+
+  summary.records.push({
+    tableName,
+    action,
+    externalIdField: result?.externalIdField,
+    externalId: result?.externalId,
+    recordId: result?.recordId,
+    reason: result?.reason,
+    callShape: result?.callShape,
+  });
+}
 
 function mapCandidateProfile(candidateProfile) {
   return {
@@ -36,9 +109,10 @@ function mapMission(missionState) {
   };
 }
 
-function mapRequirement(requirement, missionId) {
+function mapRequirement(requirement, missionId, index = 0) {
   return {
-    external_requirement_id: requirement.id,
+    external_requirement_id:
+      requirement.id ?? `requirement_${missionId}_${index}`,
     external_mission_id: missionId,
     requirement: requirement.requirement,
     importance: requirement.importance,
@@ -47,9 +121,9 @@ function mapRequirement(requirement, missionId) {
   };
 }
 
-function mapEvidenceMatch(match, missionId) {
+function mapEvidenceMatch(match, missionId, index = 0) {
   return {
-    external_evidence_id: match.id,
+    external_evidence_id: match.id ?? `evidence_${missionId}_${index}`,
     external_mission_id: missionId,
     external_requirement_id: match.requirementId,
     candidate_evidence: match.candidateEvidence,
@@ -59,16 +133,19 @@ function mapEvidenceMatch(match, missionId) {
   };
 }
 
-function mapMockAnswer(mockAnswer, feedback, missionId) {
+function mapMockAnswer(mockAnswer, feedback, missionId, index = 0) {
   return {
-    external_mock_answer_id: mockAnswer.id,
+    external_mock_answer_id:
+      mockAnswer.id ?? `mock_answer_${missionId}_${index}`,
     external_mission_id: missionId,
     question: mockAnswer.question,
     answer_text: mockAnswer.answerText,
     clarity_score: feedback?.clarityScore ?? null,
     technical_score: feedback?.technicalScore ?? null,
     specificity_score: feedback?.specificityScore ?? null,
-    overall_feedback: feedback ? 'Mock answer evaluated with deterministic seeded feedback.' : '',
+    overall_feedback: feedback
+      ? 'Mock answer evaluated with deterministic seeded feedback.'
+      : '',
     missing_points: feedback?.missingPoints ?? [],
     improved_answer: feedback?.improvedAnswer ?? '',
     likely_followups: feedback?.likelyFollowups ?? [],
@@ -76,33 +153,22 @@ function mapMockAnswer(mockAnswer, feedback, missionId) {
   };
 }
 
-function mapWorkflowEvent(event, missionId) {
+function mapWorkflowEvent(event, missionId, index = 0) {
+  const workflowName = event.workflowName ?? 'unknown_workflow';
+  const stepName = event.step ?? `step_${index}`;
+
   return {
-    external_event_id: event.id ?? `${event.workflowName}_${event.step}_${Date.now()}`,
+    external_event_id:
+      event.id ?? `event_${missionId}_${workflowName}_${stepName}_${index}`,
     external_mission_id: missionId,
-    workflow_name: event.workflowName ?? 'unknown_workflow',
-    step_name: event.step,
+    workflow_name: workflowName,
+    step_name: stepName,
     status: event.status ?? 'completed',
-    input_summary: '',
-    output_summary: event.summary,
+    input_summary: event.inputSummary ?? '',
+    output_summary: event.summary ?? event.outputSummary ?? '',
     artifact_table: event.artifactTable ?? '',
     artifact_record_id: event.artifactRecordId ?? '',
   };
-}
-
-async function createRecord(client, tableName, payload) {
-  console.log('Creating Lemma record:', tableName, payload);
-  console.log('Lemma records API methods:', Object.keys(client.records || {}));
-
-  if (client.records?.create) {
-    return client.records.create(tableName, payload);
-  }
-
-  if (client.records?.insert) {
-    return client.records.insert(tableName, payload);
-  }
-
-  throw new Error('No supported Lemma record create method found on client.records');
 }
 
 function isLocalhostBrowserAgainstLemmaCloud() {
@@ -118,6 +184,14 @@ function isLocalhostBrowserAgainstLemmaCloud() {
   return isLocalBrowser && isLemmaCloud;
 }
 
+function logLemmaRecordsApi(client) {
+  // console.log('Lemma records object:', client.records);
+  // console.log('Lemma records API keys:', Object.keys(client.records ?? {}));
+  // console.log('Lemma records.bulk type:', typeof client.records?.bulk);
+  // console.log('Lemma records.bulk value:', client.records?.bulk);
+  // console.log('Lemma records.bulk keys:', Object.keys(client.records?.bulk ?? {}));
+}
+
 export async function syncMissionToLemma({ missionState, candidateProfile }) {
   if (isLocalhostBrowserAgainstLemmaCloud()) {
     throw new Error(
@@ -125,51 +199,128 @@ export async function syncMissionToLemma({ missionState, candidateProfile }) {
     );
   }
 
+  if (!missionState?.mission?.id) {
+    throw new Error('Cannot sync mission: missionState.mission.id is missing.');
+  }
+
+  if (!candidateProfile?.id) {
+    throw new Error('Cannot sync mission: candidateProfile.id is missing.');
+  }
+
   const client = await getInitializedLemmaClient();
+  logLemmaRecordsApi(client);
+
   const missionId = missionState.mission.id;
 
-  const created = {
-    candidate_profiles: 0,
-    job_missions: 0,
-    job_requirements: 0,
-    evidence_matches: 0,
-    mock_answers: 0,
-    workflow_events: 0,
-  };
-
-  await createRecord(client, 'candidate_profiles', mapCandidateProfile(candidateProfile));
-  created.candidate_profiles += 1;
-
-  await createRecord(client, 'job_missions', mapMission(missionState));
-  created.job_missions += 1;
-
-  for (const requirement of missionState.requirements) {
-    await createRecord(client, 'job_requirements', mapRequirement(requirement, missionId));
-    created.job_requirements += 1;
-  }
-
-  for (const match of missionState.evidenceMatches) {
-    await createRecord(client, 'evidence_matches', mapEvidenceMatch(match, missionId));
-    created.evidence_matches += 1;
-  }
-
-  for (const mockAnswer of missionState.mockAnswers) {
-    await createRecord(
-      client,
-      'mock_answers',
-      mapMockAnswer(mockAnswer, missionState.feedback, missionId)
-    );
-    created.mock_answers += 1;
-  }
-
-  for (const event of missionState.workflowEvents) {
-    await createRecord(client, 'workflow_events', mapWorkflowEvent(event, missionId));
-    created.workflow_events += 1;
-  }
-
-  return {
+  const summary = {
     ok: true,
-    created,
+    mode: shouldUseUpsertSync() ? 'upsert' : 'create',
+    created: 0,
+    updated: 0,
+    skipped: 0,
+    unknown: 0,
+    tableCounts: {},
+    records: [],
     syncedAt: new Date().toISOString(),
   };
+
+  const candidateProfilePayload = mapCandidateProfile(candidateProfile);
+
+  addSyncResult(
+    summary,
+    await saveLemmaRecord({
+      client,
+      tableName: 'candidate_profiles',
+      externalIdField: SYNC_KEYS.candidate_profiles,
+      externalId: candidateProfilePayload.external_profile_id,
+      payload: candidateProfilePayload,
+    })
+  );
+
+  const missionPayload = mapMission(missionState);
+
+  addSyncResult(
+    summary,
+    await saveLemmaRecord({
+      client,
+      tableName: 'job_missions',
+      externalIdField: SYNC_KEYS.job_missions,
+      externalId: missionPayload.external_mission_id,
+      payload: missionPayload,
+    })
+  );
+
+  const requirements = missionState.requirements ?? [];
+
+  for (const [index, requirement] of requirements.entries()) {
+    const requirementPayload = mapRequirement(requirement, missionId, index);
+
+    addSyncResult(
+      summary,
+      await saveLemmaRecord({
+        client,
+        tableName: 'job_requirements',
+        externalIdField: SYNC_KEYS.job_requirements,
+        externalId: requirementPayload.external_requirement_id,
+        payload: requirementPayload,
+      })
+    );
+  }
+
+  const evidenceMatches = missionState.evidenceMatches ?? [];
+
+  for (const [index, match] of evidenceMatches.entries()) {
+    const evidencePayload = mapEvidenceMatch(match, missionId, index);
+
+    addSyncResult(
+      summary,
+      await saveLemmaRecord({
+        client,
+        tableName: 'evidence_matches',
+        externalIdField: SYNC_KEYS.evidence_matches,
+        externalId: evidencePayload.external_evidence_id,
+        payload: evidencePayload,
+      })
+    );
+  }
+
+  const mockAnswers = missionState.mockAnswers ?? [];
+
+  for (const [index, mockAnswer] of mockAnswers.entries()) {
+    const mockAnswerPayload = mapMockAnswer(
+      mockAnswer,
+      missionState.feedback,
+      missionId,
+      index
+    );
+
+    addSyncResult(
+      summary,
+      await saveLemmaRecord({
+        client,
+        tableName: 'mock_answers',
+        externalIdField: SYNC_KEYS.mock_answers,
+        externalId: mockAnswerPayload.external_mock_answer_id,
+        payload: mockAnswerPayload,
+      })
+    );
+  }
+
+  const workflowEvents = missionState.workflowEvents ?? [];
+
+  for (const [index, event] of workflowEvents.entries()) {
+    const workflowEventPayload = mapWorkflowEvent(event, missionId, index);
+
+    addSyncResult(summary, {
+      action: 'skipped',
+      tableName: 'workflow_events',
+      externalIdField: SYNC_KEYS.workflow_events,
+      externalId: workflowEventPayload.external_event_id,
+      recordId: null,
+      reason:
+        'Deferred in V2.1 frontend sync to prevent workflow_events bulk endpoint timeout. Workflow trace remains available in app state.',
+    });
+  }
+
+  return summary;
 }
