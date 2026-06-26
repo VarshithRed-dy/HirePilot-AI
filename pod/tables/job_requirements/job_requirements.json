@@ -1,0 +1,25 @@
+{
+  "name": "job_requirements",
+  "primary_key_column": "id",
+  "enable_rls": false,
+  "visibility": "POD",
+  "columns": [
+    { "name": "external_requirement_id", "type": "TEXT", "required": true, "max_length": 160 },
+    { "name": "external_mission_id", "type": "TEXT", "required": true, "max_length": 160 },
+    { "name": "requirement", "type": "TEXT", "required": true },
+    {
+      "name": "importance",
+      "type": "ENUM",
+      "required": true,
+      "options": ["Must-have", "Important", "Nice-to-have"]
+    },
+    {
+      "name": "category",
+      "type": "ENUM",
+      "required": true,
+      "options": ["backend", "database", "docker", "concurrency", "cloud", "behavioral", "other"]
+    },
+    { "name": "source_text", "type": "TEXT", "required": false }
+  ],
+  "config": {}
+}

@@ -1,0 +1,21 @@
+{
+  "name": "mock_answers",
+  "primary_key_column": "id",
+  "enable_rls": false,
+  "visibility": "POD",
+  "columns": [
+    { "name": "external_mock_answer_id", "type": "TEXT", "required": true, "max_length": 160 },
+    { "name": "external_mission_id", "type": "TEXT", "required": true, "max_length": 160 },
+    { "name": "question", "type": "TEXT", "required": true },
+    { "name": "answer_text", "type": "TEXT", "required": true },
+    { "name": "clarity_score", "type": "INTEGER", "required": false },
+    { "name": "technical_score", "type": "INTEGER", "required": false },
+    { "name": "specificity_score", "type": "INTEGER", "required": false },
+    { "name": "overall_feedback", "type": "TEXT", "required": false },
+    { "name": "missing_points", "type": "JSON", "required": false },
+    { "name": "improved_answer", "type": "TEXT", "required": false },
+    { "name": "likely_followups", "type": "JSON", "required": false },
+    { "name": "weak_area_tags", "type": "JSON", "required": false }
+  ],
+  "config": {}
+}

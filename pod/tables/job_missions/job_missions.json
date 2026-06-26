@@ -1,0 +1,51 @@
+{
+  "name": "job_missions",
+  "primary_key_column": "id",
+  "enable_rls": false,
+  "visibility": "POD",
+  "columns": [
+    { "name": "external_mission_id", "type": "TEXT", "required": true, "max_length": 160 },
+    { "name": "candidate_profile_external_id", "type": "TEXT", "required": true, "max_length": 160 },
+    { "name": "company_name", "type": "TEXT", "required": true, "max_length": 240 },
+    { "name": "role_title", "type": "TEXT", "required": true, "max_length": 240 },
+    { "name": "company_context", "type": "TEXT", "required": false },
+    { "name": "job_description", "type": "TEXT", "required": true },
+    {
+      "name": "mission_status",
+      "type": "ENUM",
+      "required": true,
+      "default": "created",
+      "options": [
+        "created",
+        "requirements_extracted",
+        "evidence_matched",
+        "fit_scored",
+        "risk_scored",
+        "battle_plan_ready",
+        "mock_answer_submitted",
+        "weakness_memory_updated",
+        "practice_plan_updated"
+      ]
+    },
+    { "name": "evidence_fit_score", "type": "INTEGER", "required": false },
+    { "name": "interview_risk_score", "type": "INTEGER", "required": false },
+    {
+      "name": "interview_risk_level",
+      "type": "ENUM",
+      "required": false,
+      "options": ["Low", "Medium", "Medium-High", "High"]
+    },
+    {
+      "name": "decision",
+      "type": "ENUM",
+      "required": false,
+      "options": ["Apply", "Maybe", "Practice first"]
+    },
+    { "name": "next_action", "type": "TEXT", "required": false },
+    { "name": "risk_factors_json", "type": "JSON", "required": false },
+    { "name": "battle_plan_json", "type": "JSON", "required": false },
+    { "name": "weakness_memory_json", "type": "JSON", "required": false },
+    { "name": "practice_plan_json", "type": "JSON", "required": false }
+  ],
+  "config": {}
+}

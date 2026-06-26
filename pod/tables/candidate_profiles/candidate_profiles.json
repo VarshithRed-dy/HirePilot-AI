@@ -1,0 +1,17 @@
+{
+  "name": "candidate_profiles",
+  "primary_key_column": "id",
+  "enable_rls": false,
+  "visibility": "POD",
+  "columns": [
+    { "name": "external_profile_id", "type": "TEXT", "required": true, "max_length": 120 },
+    { "name": "name", "type": "TEXT", "required": true, "max_length": 240 },
+    { "name": "education", "type": "TEXT", "required": false },
+    { "name": "target_roles", "type": "JSON", "required": false },
+    { "name": "skills", "type": "JSON", "required": false },
+    { "name": "projects", "type": "JSON", "required": false },
+    { "name": "known_weak_areas", "type": "JSON", "required": false },
+    { "name": "profile_summary", "type": "TEXT", "required": false }
+  ],
+  "config": {}
+}

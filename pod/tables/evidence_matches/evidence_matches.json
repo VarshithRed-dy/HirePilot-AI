@@ -1,0 +1,21 @@
+{
+  "name": "evidence_matches",
+  "primary_key_column": "id",
+  "enable_rls": false,
+  "visibility": "POD",
+  "columns": [
+    { "name": "external_evidence_id", "type": "TEXT", "required": true, "max_length": 160 },
+    { "name": "external_mission_id", "type": "TEXT", "required": true, "max_length": 160 },
+    { "name": "external_requirement_id", "type": "TEXT", "required": true, "max_length": 160 },
+    { "name": "candidate_evidence", "type": "TEXT", "required": true },
+    {
+      "name": "verdict",
+      "type": "ENUM",
+      "required": true,
+      "options": ["Strong", "Partial", "Missing"]
+    },
+    { "name": "reason", "type": "TEXT", "required": false },
+    { "name": "tags", "type": "JSON", "required": false }
+  ],
+  "config": {}
+}

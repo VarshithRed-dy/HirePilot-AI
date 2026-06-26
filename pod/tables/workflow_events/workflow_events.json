@@ -1,0 +1,24 @@
+{
+  "name": "workflow_events",
+  "primary_key_column": "id",
+  "enable_rls": false,
+  "visibility": "POD",
+  "columns": [
+    { "name": "external_event_id", "type": "TEXT", "required": true, "max_length": 160 },
+    { "name": "external_mission_id", "type": "TEXT", "required": true, "max_length": 160 },
+    { "name": "workflow_name", "type": "TEXT", "required": true, "max_length": 160 },
+    { "name": "step_name", "type": "TEXT", "required": true, "max_length": 160 },
+    {
+      "name": "status",
+      "type": "ENUM",
+      "required": true,
+      "default": "completed",
+      "options": ["started", "completed", "failed", "skipped"]
+    },
+    { "name": "input_summary", "type": "TEXT", "required": false },
+    { "name": "output_summary", "type": "TEXT", "required": false },
+    { "name": "artifact_table", "type": "TEXT", "required": false },
+    { "name": "artifact_record_id", "type": "TEXT", "required": false }
+  ],
+  "config": {}
+}
