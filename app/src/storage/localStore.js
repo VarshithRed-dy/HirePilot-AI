@@ -1,18 +1,19 @@
-const PREFIX = 'hirepilot:'
+export function saveState(key, value) {
+  localStorage.setItem(key, JSON.stringify(value));
+}
 
-export function readLocal(key, fallback = null) {
+export function loadState(key, fallback) {
+  const raw = localStorage.getItem(key);
+
+  if (!raw) return fallback;
+
   try {
-    const raw = localStorage.getItem(`${PREFIX}${key}`)
-    return raw ? JSON.parse(raw) : fallback
+    return JSON.parse(raw);
   } catch {
-    return fallback
+    return fallback;
   }
 }
 
-export function writeLocal(key, value) {
-  localStorage.setItem(`${PREFIX}${key}`, JSON.stringify(value))
-}
-
-export function removeLocal(key) {
-  localStorage.removeItem(`${PREFIX}${key}`)
+export function clearState(key) {
+  localStorage.removeItem(key);
 }
