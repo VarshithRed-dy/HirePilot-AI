@@ -1,5 +1,6 @@
-import { Button, Group, Stack } from '@mantine/core';
-import { useEffect, useMemo, useState } from 'react';
+import { Alert, Button, Group, Stack } from '@mantine/core';
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import EvidenceFitTable from '../components/EvidenceFitTable';
 import EvidenceRiskContrast from '../components/EvidenceRiskContrast';
 import InterviewRiskCard from '../components/InterviewRiskCard';
@@ -10,98 +11,47 @@ import ScoreExplanation from '../components/ScoreExplanation';
 import UpdatedPracticePlan from '../components/UpdatedPracticePlan';
 import WeaknessMemory from '../components/WeaknessMemory';
 import WorkflowTrace from '../components/WorkflowTrace';
-import { sampleJob } from '../demo/sampleJob';
-import {
-  initialPracticePlan,
-  initialWeaknessMemory,
-  initialWorkflowEvents,
-  seededEvidenceMatches,
-  seededRequirements,
-} from '../demo/seededMission';
-import {
-  calculateEvidenceFit,
-  calculateRisk,
-  getDecisionFromEvidenceFit,
-  getNextAction,
-  getRiskLevel,
-} from '../core/scoring';
 import { clearState, loadState, saveState } from '../storage/localStore';
+import { DEMO_MISSION_STORAGE_KEY } from '../storage/storageKeys';
 import { evaluateMockAnswer } from '../workflows/evaluateMockAnswer';
-
-const STORAGE_KEY = 'hirepilot.demoMission.phase3';
-
-function createInitialMissionState() {
-  return {
-    mockAnswers: [],
-    feedback: null,
-    weaknessMemory: initialWeaknessMemory,
-    practicePlan: initialPracticePlan,
-    workflowEvents: initialWorkflowEvents,
-    missionStatus: 'battle_plan_ready',
-  };
-}
 
 export default function MissionDetail() {
   const [missionState, setMissionState] = useState(() =>
-    loadState(STORAGE_KEY, createInitialMissionState())
+    loadState(DEMO_MISSION_STORAGE_KEY, null)
   );
 
   useEffect(() => {
-    saveState(STORAGE_KEY, missionState);
+    if (missionState) {
+      saveState(DEMO_MISSION_STORAGE_KEY, missionState);
+    }
   }, [missionState]);
 
-  const evidenceFitScore = useMemo(
-    () => calculateEvidenceFit(seededRequirements, seededEvidenceMatches),
-    []
-  );
-
-  const riskScore = useMemo(
-    () => calculateRisk(seededEvidenceMatches, missionState.weaknessMemory),
-    [missionState.weaknessMemory]
-  );
-
-  const mission = {
-    companyName: sampleJob.companyName,
-    roleTitle: sampleJob.roleTitle,
-    status: missionState.missionStatus,
-    evidenceFitScore,
-    riskScore,
-    decision: getDecisionFromEvidenceFit(evidenceFitScore),
-    riskLevel: getRiskLevel(riskScore),
-    nextAction: getNextAction({ evidenceFitScore, riskScore }),
-  };
-
   function handleSubmitMockAnswer(answerText) {
-    const result = evaluateMockAnswer({
+    const updatedMissionState = evaluateMockAnswer({
+      missionState,
       answerText,
-      weaknessMemory: missionState.weaknessMemory,
     });
 
-    setMissionState((current) => ({
-      ...current,
-      mockAnswers: [
-        ...current.mockAnswers,
-        {
-          question:
-            'Explain how Docker Compose networking works in your Inventory System.',
-          answerText,
-          createdAt: new Date().toISOString(),
-        },
-      ],
-      feedback: result.feedback,
-      weaknessMemory: result.updatedWeaknessMemory,
-      practicePlan: result.updatedPracticePlan,
-      workflowEvents: [
-        ...current.workflowEvents,
-        ...result.newWorkflowEvents,
-      ],
-      missionStatus: 'practice_plan_updated',
-    }));
+    setMissionState(updatedMissionState);
   }
 
   function handleResetDemo() {
-    clearState(STORAGE_KEY);
-    setMissionState(createInitialMissionState());
+    clearState(DEMO_MISSION_STORAGE_KEY);
+    setMissionState(null);
+  }
+
+  if (!missionState) {
+    return (
+      <Alert title="No Job Mission found" color="yellow">
+        Create a Job Mission first so the workflow can generate requirements,
+        evidence matches, scores, risk, and practice plan.
+        <Group mt="md">
+          <Button component={Link} to="/missions/new">
+            Create Job Mission
+          </Button>
+        </Group>
+      </Alert>
+    );
   }
 
   const hasSubmittedMockAnswer = missionState.mockAnswers.length > 0;
@@ -114,11 +64,14 @@ export default function MissionDetail() {
         </Button>
       </Group>
 
-      <MissionSummary mission={mission} />
+      <MissionSummary mission={missionState.mission} />
       <ScoreExplanation />
       <EvidenceRiskContrast />
-      <EvidenceFitTable />
-      <InterviewRiskCard />
+      <EvidenceFitTable
+        requirements={missionState.requirements}
+        evidenceMatches={missionState.evidenceMatches}
+      />
+      <InterviewRiskCard riskFactors={missionState.riskFactors} />
 
       <MockAnswerPanel
         feedback={missionState.feedback}
@@ -133,6 +86,10 @@ export default function MissionDetail() {
       />
 
       <LemmaStateInspector
+        requirementsCount={missionState.requirements.length}
+        evidenceMatchesCount={missionState.evidenceMatches.length}
+        riskFactorsCount={missionState.riskFactors.length}
+        battlePlanCount={missionState.battlePlan.length}
         mockAnswersCount={missionState.mockAnswers.length}
         workflowEventsCount={missionState.workflowEvents.length}
         weaknessMemoryCount={missionState.weaknessMemory.length}

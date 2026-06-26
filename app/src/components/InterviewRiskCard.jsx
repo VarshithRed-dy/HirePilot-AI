@@ -1,7 +1,6 @@
 import { Badge, Card, Table, Text, Title } from '@mantine/core';
-import { seededRiskFactors } from '../demo/seededMission';
 
-export default function InterviewRiskCard() {
+export default function InterviewRiskCard({ riskFactors }) {
   return (
     <Card withBorder radius="md" p="lg">
       <Title order={4}>Interview Readiness Risk</Title>
@@ -21,8 +20,8 @@ export default function InterviewRiskCard() {
         </Table.Thead>
 
         <Table.Tbody>
-          {seededRiskFactors.map((risk) => (
-            <Table.Tr key={risk.area}>
+          {riskFactors.map((risk) => (
+            <Table.Tr key={risk.id}>
               <Table.Td>{risk.area}</Table.Td>
               <Table.Td>{risk.jobNeed}</Table.Td>
               <Table.Td>
@@ -30,7 +29,17 @@ export default function InterviewRiskCard() {
               </Table.Td>
               <Table.Td>{risk.weaknessMemory}</Table.Td>
               <Table.Td>
-                <Badge color={risk.riskLevel === 'High' ? 'red' : 'orange'}>
+                <Badge
+                  color={
+                    risk.riskLevel === 'High'
+                      ? 'red'
+                      : risk.riskLevel === 'Medium-High'
+                        ? 'orange'
+                        : risk.riskLevel === 'Medium'
+                          ? 'yellow'
+                          : 'green'
+                  }
+                >
                   {risk.riskLevel}
                 </Badge>
               </Table.Td>

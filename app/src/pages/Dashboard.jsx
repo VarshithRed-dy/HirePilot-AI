@@ -55,9 +55,9 @@ export default function Dashboard() {
               <Table.Td>89/100</Table.Td>
               <Table.Td>Medium-High</Table.Td>
               <Table.Td>
-                <Link to="/missions/demo-mission">
-                  Practice Docker Compose networking
-                </Link>
+              <Link to="/missions/new">
+                Create mission and practice Docker Compose networking
+              </Link>
               </Table.Td>
             </Table.Tr>
           </Table.Tbody>

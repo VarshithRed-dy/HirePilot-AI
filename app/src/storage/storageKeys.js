@@ -1,0 +1,1 @@
+export const DEMO_MISSION_STORAGE_KEY = 'hirepilot.demoMission.phase4';

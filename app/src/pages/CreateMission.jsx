@@ -1,8 +1,25 @@
 import { Button, Card, Stack, Text, Textarea, TextInput, Title } from '@mantine/core';
-import { Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { sampleJob } from '../demo/sampleJob';
+import { candidateProfile } from '../demo/candidateProfile';
+import { generateJobMission } from '../workflows/generateJobMission';
+import { saveState } from '../storage/localStore';
+import { DEMO_MISSION_STORAGE_KEY } from '../storage/storageKeys';
 
 export default function CreateMission() {
+  const navigate = useNavigate();
+
+  function handleRunMissionWorkflow() {
+    const missionState = generateJobMission({
+      candidateProfile,
+      job: sampleJob,
+    });
+
+    saveState(DEMO_MISSION_STORAGE_KEY, missionState);
+
+    navigate(`/missions/${missionState.mission.id}`);
+  }
+
   return (
     <Stack gap="lg">
       <div>
@@ -40,7 +57,7 @@ export default function CreateMission() {
             readOnly
           />
 
-          <Button component={Link} to="/missions/demo-mission">
+          <Button onClick={handleRunMissionWorkflow}>
             Run Mission Workflow
           </Button>
         </Stack>

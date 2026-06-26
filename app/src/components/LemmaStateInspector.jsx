@@ -1,15 +1,19 @@
 import { Card, SimpleGrid, Text, Title } from '@mantine/core';
 
 export default function LemmaStateInspector({
+  requirementsCount,
+  evidenceMatchesCount,
+  riskFactorsCount,
+  battlePlanCount,
   mockAnswersCount,
   workflowEventsCount,
   weaknessMemoryCount,
 }) {
   const counts = [
-    ['job_requirements', 5],
-    ['evidence_matches', 5],
-    ['risk_factors', 4],
-    ['battle_plan_items', 5],
+    ['job_requirements', requirementsCount],
+    ['evidence_matches', evidenceMatchesCount],
+    ['risk_factors', riskFactorsCount],
+    ['battle_plan_items', battlePlanCount],
     ['mock_answers', mockAnswersCount],
     ['weakness_memory', weaknessMemoryCount],
     ['workflow_events', workflowEventsCount],
@@ -20,7 +24,7 @@ export default function LemmaStateInspector({
       <Title order={4}>State Inspector</Title>
 
       <Text c="dimmed" mb="md">
-        Phase 3 uses localStorage. In the next Lemma phase, these become persisted Lemma-backed records.
+        Phase 4 uses app-level workflows and localStorage. In the Lemma phase, these become persisted Lemma-backed records.
       </Text>
 
       <SimpleGrid cols={{ base: 1, sm: 3 }}>

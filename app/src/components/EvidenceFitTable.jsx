@@ -1,10 +1,11 @@
 import { Badge, Card, Table, Text, Title } from '@mantine/core';
-import { seededEvidenceMatches, seededRequirements } from '../demo/seededMission';
 
-export default function EvidenceFitTable() {
+export default function EvidenceFitTable({ requirements, evidenceMatches }) {
   return (
     <Card withBorder radius="md" p="lg">
-      <Title order={4} mb="md">Evidence Fit Table</Title>
+      <Title order={4} mb="md">
+        Evidence Fit Table
+      </Title>
 
       <Table striped withTableBorder>
         <Table.Thead>
@@ -17,8 +18,8 @@ export default function EvidenceFitTable() {
         </Table.Thead>
 
         <Table.Tbody>
-          {seededRequirements.map((requirement) => {
-            const match = seededEvidenceMatches.find(
+          {requirements.map((requirement) => {
+            const match = evidenceMatches.find(
               (item) => item.requirementId === requirement.id
             );
 
