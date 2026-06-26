@@ -64,19 +64,19 @@ export default function MissionDetail() {
         candidateProfile,
       });
 
-      console.log('Lemma sync summary:', result);
+      // console.log('Lemma sync summary:', result);
 
-      console.table(
-        result.records
-          .filter((record) => record.action === 'created')
-          .map((record) => ({
-            tableName: record.tableName,
-            externalIdField: record.externalIdField,
-            externalId: record.externalId,
-            recordId: record.recordId,
-            reason: record.reason,
-          }))
-      );
+      // console.table(
+      //   result.records
+      //     .filter((record) => record.action === 'created')
+      //     .map((record) => ({
+      //       tableName: record.tableName,
+      //       externalIdField: record.externalIdField,
+      //       externalId: record.externalId,
+      //       recordId: record.recordId,
+      //       reason: record.reason,
+      //     }))
+      // );
 
       setLemmaSyncResult(result);
     } catch (error) {
