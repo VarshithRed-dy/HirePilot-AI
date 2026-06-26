@@ -13,6 +13,8 @@
     "@emotion/react": "^11.14.0",
     "@mantine/core": "^9.4.0",
     "@mantine/hooks": "^9.4.0",
+    "@tanstack/react-query": "^5.101.1",
+    "lemma-sdk": "^0.5.2",
     "react": "^19.2.7",
     "react-dom": "^19.2.7",
     "react-router-dom": "^7.18.0"

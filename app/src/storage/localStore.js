@@ -1,19 +1,25 @@
 export function saveState(key, value) {
-  localStorage.setItem(key, JSON.stringify(value));
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch (error) {
+    console.error(`Failed to save local state for key: ${key}`, error);
+  }
 }
 
 export function loadState(key, fallback) {
-  const raw = localStorage.getItem(key);
-
-  if (!raw) return fallback;
-
   try {
-    return JSON.parse(raw);
-  } catch {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : fallback;
+  } catch (error) {
+    console.error(`Failed to load local state for key: ${key}`, error);
     return fallback;
   }
 }
 
 export function clearState(key) {
-  localStorage.removeItem(key);
+  try {
+    localStorage.removeItem(key);
+  } catch (error) {
+    console.error(`Failed to clear local state for key: ${key}`, error);
+  }
 }

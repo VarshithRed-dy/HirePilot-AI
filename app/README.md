@@ -1,16 +1,16 @@
-# React + Vite
+## Lemma Integration Status
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+HirePilot is built with a Lemma-ready workflow architecture.
 
-Currently, two official plugins are available:
+The app generates structured mission artifacts that map directly to Lemma tables:
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- `candidate_profiles`
+- `job_missions`
+- `job_requirements`
+- `evidence_matches`
+- `mock_answers`
+- `workflow_events`
 
-## React Compiler
+The local React app uses localStorage as a stable fallback for demo reliability. A guarded sync path is implemented to map the generated mission state into Lemma records.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+Direct Lemma Cloud sync from `localhost` is blocked by browser CORS/auth origin rules, so the app prevents unsafe sync attempts in local development and keeps the workflow state locally. The same sync path is intended to run through local Lemma stack or a deployed Lemma-hosted app.

@@ -20,8 +20,8 @@ export default function AppShellLayout() {
           </div>
 
           <Group gap="xs">
-            <Badge variant="light">Seeded Demo Mode</Badge>
-            <Badge variant="outline">Static Phase 1</Badge>
+            <Badge variant="light">Workflow Demo Mode</Badge>
+            <Badge variant="outline">Lemma Sync Enabled</Badge>
           </Group>
         </Group>
       </AppShell.Header>

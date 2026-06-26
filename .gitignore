@@ -26,3 +26,6 @@ yarn-error.log*
 # Lemma/local
 .lemma/
 lemma-local/
+
+# local backup files
+backups/
