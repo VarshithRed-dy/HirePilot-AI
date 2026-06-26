@@ -1,47 +1,67 @@
-import { Badge, Card, Group, List, Stack, Text, Title } from '@mantine/core';
-import { seededMockFeedback } from '../demo/seededMission';
+import { Badge, Button, Card, Group, List, Stack, Text, Textarea, Title } from '@mantine/core';
+import { useState } from 'react';
 
-export default function MockAnswerPanel() {
+const defaultWeakAnswer =
+  'Docker Compose helps run backend, frontend, and database together.';
+
+export default function MockAnswerPanel({ feedback, onSubmitMockAnswer }) {
+  const [answerText, setAnswerText] = useState(defaultWeakAnswer);
+
   return (
     <Card withBorder radius="md" p="lg">
       <Title order={4}>Mock Answer Feedback</Title>
 
-      <Text fw={700} mt="md">Question</Text>
-      <Text>{seededMockFeedback.question}</Text>
+      <Text fw={700} mt="md">
+        Question
+      </Text>
+      <Text>
+        Explain how Docker Compose networking works in your Inventory System.
+      </Text>
 
-      <Text fw={700} mt="md">Weak Answer Submitted</Text>
-      <Text c="dimmed">“{seededMockFeedback.weakAnswer}”</Text>
+      <Textarea
+        mt="md"
+        label="Mock Answer"
+        value={answerText}
+        onChange={(event) => setAnswerText(event.currentTarget.value)}
+        minRows={4}
+      />
 
-      <Group mt="md">
-        <Badge>Clarity: {seededMockFeedback.clarityScore}/10</Badge>
-        <Badge>Technical: {seededMockFeedback.technicalScore}/10</Badge>
-        <Badge>Specificity: {seededMockFeedback.specificityScore}/10</Badge>
-      </Group>
+      <Button mt="md" onClick={() => onSubmitMockAnswer(answerText)}>
+        Submit Mock Answer
+      </Button>
 
-      <Stack mt="md">
-        <div>
-          <Text fw={700}>Missing Points</Text>
-          <List>
-            {seededMockFeedback.missingPoints.map((point) => (
-              <List.Item key={point}>{point}</List.Item>
-            ))}
-          </List>
-        </div>
+      {feedback && (
+        <Stack mt="lg">
+          <Group>
+            <Badge>Clarity: {feedback.clarityScore}/10</Badge>
+            <Badge>Technical: {feedback.technicalScore}/10</Badge>
+            <Badge>Specificity: {feedback.specificityScore}/10</Badge>
+          </Group>
 
-        <div>
-          <Text fw={700}>Improved Answer</Text>
-          <Text c="dimmed">{seededMockFeedback.improvedAnswer}</Text>
-        </div>
+          <div>
+            <Text fw={700}>Missing Points</Text>
+            <List>
+              {feedback.missingPoints.map((point) => (
+                <List.Item key={point}>{point}</List.Item>
+              ))}
+            </List>
+          </div>
 
-        <div>
-          <Text fw={700}>Likely Follow-ups</Text>
-          <List>
-            {seededMockFeedback.likelyFollowups.map((question) => (
-              <List.Item key={question}>{question}</List.Item>
-            ))}
-          </List>
-        </div>
-      </Stack>
+          <div>
+            <Text fw={700}>Improved Answer</Text>
+            <Text c="dimmed">{feedback.improvedAnswer}</Text>
+          </div>
+
+          <div>
+            <Text fw={700}>Likely Follow-ups</Text>
+            <List>
+              {feedback.likelyFollowups.map((question) => (
+                <List.Item key={question}>{question}</List.Item>
+              ))}
+            </List>
+          </div>
+        </Stack>
+      )}
     </Card>
   );
 }

@@ -1,26 +1,39 @@
-import { Card, Table, Title } from '@mantine/core';
-import { seededWeaknessMemory } from '../demo/seededMission';
+import { Badge, Card, Table, Title } from '@mantine/core';
 
-export default function WeaknessMemory() {
+export default function WeaknessMemory({ weaknessMemory }) {
   return (
     <Card withBorder radius="md" p="lg">
-      <Title order={4} mb="md">Weakness Memory Update</Title>
+      <Title order={4} mb="md">
+        Weakness Memory
+      </Title>
 
       <Table withTableBorder>
         <Table.Thead>
           <Table.Tr>
             <Table.Th>Weak Area</Table.Th>
-            <Table.Th>Before</Table.Th>
-            <Table.Th>After</Table.Th>
+            <Table.Th>Count</Table.Th>
+            <Table.Th>Severity</Table.Th>
           </Table.Tr>
         </Table.Thead>
 
         <Table.Tbody>
-          {seededWeaknessMemory.map((item) => (
-            <Table.Tr key={item.label}>
+          {weaknessMemory.map((item) => (
+            <Table.Tr key={item.tag}>
               <Table.Td>{item.label}</Table.Td>
-              <Table.Td>{item.before}</Table.Td>
-              <Table.Td>{item.after}</Table.Td>
+              <Table.Td>{item.count}</Table.Td>
+              <Table.Td>
+                <Badge
+                  color={
+                    item.severity === 'High'
+                      ? 'red'
+                      : item.severity === 'Medium'
+                        ? 'orange'
+                        : 'green'
+                  }
+                >
+                  {item.severity}
+                </Badge>
+              </Table.Td>
             </Table.Tr>
           ))}
         </Table.Tbody>

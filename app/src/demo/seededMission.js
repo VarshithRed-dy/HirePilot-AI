@@ -193,3 +193,70 @@ export const seededWorkflowEvents = [
   'weakness_memory_updated',
   'practice_plan_updated',
 ];
+
+
+export const initialWeaknessMemory = [
+  {
+    tag: 'docker_compose_networking',
+    label: 'Docker Compose networking',
+    count: 1,
+    severity: 'Medium',
+  },
+  {
+    tag: 'project_specificity',
+    label: 'Project-specific explanation',
+    count: 0,
+    severity: 'Low',
+  },
+  {
+    tag: 'service_discovery',
+    label: 'Service discovery',
+    count: 0,
+    severity: 'Low',
+  },
+];
+
+export const initialPracticePlan = [
+  'Explain Docker basics.',
+  'Review transactions and rollback.',
+  'Prepare Inventory System project intro.',
+  'Prepare 60-second why-company answer.',
+];
+
+export const initialWorkflowEvents = [
+  {
+    step: 'mission_created',
+    status: 'completed',
+    summary: 'Created Job Mission for Acme AI Backend Developer role.',
+  },
+  {
+    step: 'candidate_profile_loaded',
+    status: 'completed',
+    summary: 'Loaded Varshith candidate profile and project evidence.',
+  },
+  {
+    step: 'requirements_extracted',
+    status: 'completed',
+    summary: 'Extracted five job requirements from the job description.',
+  },
+  {
+    step: 'evidence_matched',
+    status: 'completed',
+    summary: 'Matched candidate projects to job requirements.',
+  },
+  {
+    step: 'evidence_fit_scored',
+    status: 'completed',
+    summary: 'Calculated evidence fit using deterministic scoring.',
+  },
+  {
+    step: 'interview_risk_scored',
+    status: 'completed',
+    summary: 'Calculated interview risk using weakness memory.',
+  },
+  {
+    step: 'battle_plan_created',
+    status: 'completed',
+    summary: 'Generated initial interview battle plan.',
+  },
+];
