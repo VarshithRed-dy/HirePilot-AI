@@ -1,13 +1,26 @@
-import { Title, Text } from "@mantine/core";
-import { useParams } from "react-router-dom";
+import { Stack } from '@mantine/core';
+import EvidenceFitTable from '../components/EvidenceFitTable';
+import EvidenceRiskContrast from '../components/EvidenceRiskContrast';
+import InterviewRiskCard from '../components/InterviewRiskCard';
+import LemmaStateInspector from '../components/LemmaStateInspector';
+import MissionSummary from '../components/MissionSummary';
+import MockAnswerPanel from '../components/MockAnswerPanel';
+import UpdatedPracticePlan from '../components/UpdatedPracticePlan';
+import WeaknessMemory from '../components/WeaknessMemory';
+import WorkflowTrace from '../components/WorkflowTrace';
 
 export default function MissionDetail() {
-  const { missionId } = useParams();
-
   return (
-    <>
-      <Title order={2}>Mission Detail</Title>
-      <Text c="dimmed">Mission {missionId} details will appear here.</Text>
-    </>
+    <Stack gap="lg">
+      <MissionSummary />
+      <EvidenceRiskContrast />
+      <EvidenceFitTable />
+      <InterviewRiskCard />
+      <MockAnswerPanel />
+      <WeaknessMemory />
+      <UpdatedPracticePlan />
+      <LemmaStateInspector />
+      <WorkflowTrace />
+    </Stack>
   );
 }

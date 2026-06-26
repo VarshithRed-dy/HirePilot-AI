@@ -1,16 +1,16 @@
 export const sampleJob = {
-  companyName: "Acme AI",
-  roleTitle: "Backend Developer",
+  companyName: 'Acme AI',
+  roleTitle: 'Backend Developer',
   companyContext:
-    "Acme AI builds workflow automation tools for small businesses. The backend team works on APIs, database workflows, integrations, and AI-powered task automation.",
+    'Acme AI builds workflow automation tools for small businesses. The backend team works on APIs, database workflows, integrations, and AI-powered task automation.',
   jobDescription: `
-We are looking for a Backend Developer who can build reliable APIs and workflow systems.
+We are looking for a Backend Developer who can build APIs, work with databases, containerize services, and reason about production workflows.
 
 Requirements:
-- Strong experience with FastAPI or similar backend frameworks
-- Good understanding of PostgreSQL, SQL, and database transactions
-- Ability to work with Docker and Docker Compose
-- Understanding of concurrency, race conditions, and scalable backend design
-- Familiarity with cloud platforms such as AWS is a plus
-  `,
+- Build backend APIs using Python, FastAPI, or similar frameworks.
+- Work with SQL databases such as PostgreSQL.
+- Use Docker or Docker Compose for local development and deployment.
+- Understand concurrency, race conditions, and reliable backend workflows.
+- Exposure to AWS or cloud deployment is a plus.
+`,
 };
