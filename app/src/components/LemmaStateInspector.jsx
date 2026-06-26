@@ -1,22 +1,80 @@
 import { Card, SimpleGrid, Text, Title } from '@mantine/core';
+import { buildExpandedMissionRecords } from '../lemma/buildExpandedMissionRecords';
+
+const fallbackPracticePlan = [
+  'Explain Docker Compose service discovery.',
+  'Explain localhost vs service names inside containers.',
+  'Explain docker run vs docker start.',
+  'Explain Docker Compose health checks and startup dependencies.',
+  'Give a 60-second explanation of Inventory System deployment.',
+];
 
 export default function LemmaStateInspector({
-  requirementsCount,
-  evidenceMatchesCount,
-  riskFactorsCount,
-  battlePlanCount,
-  mockAnswersCount,
-  workflowEventsCount,
-  weaknessMemoryCount,
+  missionState = {},
+  candidateProfile = null,
+
+  requirementsCount = 0,
+  evidenceMatchesCount = 0,
+  riskFactorsCount = 0,
+  battlePlanCount = 0,
+  mockAnswersCount = 0,
+  workflowEventsCount = 0,
+  weaknessMemoryCount = 0,
 }) {
+  const expandedRecords = buildExpandedMissionRecords({
+    ...missionState,
+    ...(missionState?.mission ?? {}),
+    candidateProfile,
+    requirements: missionState?.requirements ?? [],
+    evidenceMatches: missionState?.evidenceMatches ?? [],
+    mockAnswers: missionState?.mockAnswers ?? [],
+    workflowEvents: missionState?.workflowEvents ?? [],
+    riskFactors: missionState?.riskFactors ?? [],
+    battlePlan: missionState?.battlePlan ?? [],
+    weaknessMemory: missionState?.weaknessMemory ?? [],
+    practicePlan:
+      missionState?.practicePlan ??
+      missionState?.updatedPracticePlan ??
+      fallbackPracticePlan,
+  });
+
   const counts = [
-    ['job_requirements', requirementsCount],
-    ['evidence_matches', evidenceMatchesCount],
-    ['risk_factors', riskFactorsCount],
-    ['battle_plan_items', battlePlanCount],
-    ['mock_answers', mockAnswersCount],
-    ['weakness_memory', weaknessMemoryCount],
-    ['workflow_events', workflowEventsCount],
+    {
+      label: 'job_requirements',
+      count: requirementsCount,
+    },
+    {
+      label: 'evidence_matches',
+      count: evidenceMatchesCount,
+    },
+    {
+      label: 'risk_factors',
+      count: expandedRecords.risk_factors?.length ?? riskFactorsCount,
+    },
+    {
+      label: 'battle_plan_items',
+      count: expandedRecords.battle_plan_items?.length ?? battlePlanCount,
+    },
+    {
+      label: 'mock_answers',
+      count: mockAnswersCount,
+    },
+    {
+      label: 'weakness_memory',
+      count: expandedRecords.weakness_memory?.length ?? weaknessMemoryCount,
+    },
+    {
+      label: 'practice_plan_items',
+      count: expandedRecords.practice_plan_items?.length ?? 0,
+    },
+    {
+      label: 'mission_snapshots',
+      count: expandedRecords.mission_snapshots?.length ?? 0,
+    },
+    {
+      label: 'workflow_events',
+      count: workflowEventsCount,
+    },
   ];
 
   return (
@@ -28,10 +86,10 @@ export default function LemmaStateInspector({
       </Text>
 
       <SimpleGrid cols={{ base: 1, sm: 3 }}>
-        {counts.map(([name, count]) => (
-          <Card key={name} withBorder>
+        {counts.map(({ label, count }) => (
+          <Card key={label} withBorder>
             <Text size="xs" c="dimmed">
-              {name}
+              {label}
             </Text>
             <Text fw={800} size="xl">
               {count}

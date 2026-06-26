@@ -1,0 +1,89 @@
+{
+    "name": "weakness_memory",
+    "primary_key_column": "id",
+    "enable_rls": false,
+    "visibility": "POD",
+    "columns": [
+      {
+        "name": "external_weakness_id",
+        "type": "TEXT",
+        "required": true,
+        "max_length": 160
+      },
+      {
+        "name": "external_profile_id",
+        "type": "TEXT",
+        "required": true,
+        "max_length": 160
+      },
+      {
+        "name": "external_mission_id",
+        "type": "TEXT",
+        "required": false,
+        "max_length": 160
+      },
+      {
+        "name": "weakness_tag",
+        "type": "TEXT",
+        "required": true,
+        "max_length": 160
+      },
+      {
+        "name": "label",
+        "type": "TEXT",
+        "required": true,
+        "max_length": 240
+      },
+      {
+        "name": "count",
+        "type": "INTEGER",
+        "required": true,
+        "default": 1
+      },
+      {
+        "name": "severity",
+        "type": "ENUM",
+        "required": true,
+        "options": ["Low", "Medium", "Medium-High", "High", "Critical"]
+      },
+      {
+        "name": "status",
+        "type": "ENUM",
+        "required": true,
+        "default": "active",
+        "options": ["active", "improving", "resolved", "recurring"]
+      },
+      {
+        "name": "evidence_json",
+        "type": "JSON",
+        "required": false
+      },
+      {
+        "name": "related_requirements_json",
+        "type": "JSON",
+        "required": false
+      },
+      {
+        "name": "recommended_practice_json",
+        "type": "JSON",
+        "required": false
+      },
+      {
+        "name": "first_seen_at",
+        "type": "TEXT",
+        "required": true
+      },
+      {
+        "name": "last_seen_at",
+        "type": "TEXT",
+        "required": true
+      },
+      {
+        "name": "source",
+        "type": "TEXT",
+        "required": false,
+        "max_length": 160
+      }
+    ],
+    "config": {}
+  }

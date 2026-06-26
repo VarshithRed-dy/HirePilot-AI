@@ -1,0 +1,104 @@
+{
+    "name": "battle_plan_items",
+    "primary_key_column": "id",
+    "enable_rls": false,
+    "visibility": "POD",
+    "columns": [
+      {
+        "name": "external_battle_plan_item_id",
+        "type": "TEXT",
+        "required": true,
+        "max_length": 160
+      },
+      {
+        "name": "external_mission_id",
+        "type": "TEXT",
+        "required": true,
+        "max_length": 160
+      },
+      {
+        "name": "external_requirement_id",
+        "type": "TEXT",
+        "required": false,
+        "max_length": 160
+      },
+      {
+        "name": "priority",
+        "type": "ENUM",
+        "required": true,
+        "default": "Medium",
+        "options": ["Low", "Medium", "High", "Critical"]
+      },
+      {
+        "name": "title",
+        "type": "TEXT",
+        "required": true,
+        "max_length": 240
+      },
+      {
+        "name": "description",
+        "type": "TEXT",
+        "required": false
+      },
+      {
+        "name": "action_type",
+        "type": "ENUM",
+        "required": true,
+        "options": [
+          "practice",
+          "research",
+          "revise_resume",
+          "prepare_story",
+          "fill_skill_gap",
+          "mock_answer",
+          "portfolio_update",
+          "application_step"
+        ]
+      },
+      {
+        "name": "status",
+        "type": "ENUM",
+        "required": true,
+        "default": "open",
+        "options": [
+          "open",
+          "in_progress",
+          "done",
+          "skipped",
+          "blocked"
+        ]
+      },
+      {
+        "name": "due_order",
+        "type": "INTEGER",
+        "required": false
+      },
+      {
+        "name": "estimated_minutes",
+        "type": "INTEGER",
+        "required": false
+      },
+      {
+        "name": "completion_notes",
+        "type": "TEXT",
+        "required": false
+      },
+      {
+        "name": "output_json",
+        "type": "JSON",
+        "required": false
+      },
+      {
+        "name": "tags_json",
+        "type": "JSON",
+        "required": false
+      },
+      {
+        "name": "created_by_workflow",
+        "type": "TEXT",
+        "required": false,
+        "max_length": 160
+      }
+    ],
+    "config": {}
+  }

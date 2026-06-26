@@ -1,16 +1,23 @@
-// app/src/lemma/syncMissionToLemma.js
-
+import { buildExpandedMissionRecords } from './buildExpandedMissionRecords';
 import { getInitializedLemmaClient } from './client';
 import { upsertRecord } from './recordSync';
 
-const SYNC_KEYS = {
+export const SYNC_KEYS = {
   candidate_profiles: 'external_profile_id',
   job_missions: 'external_mission_id',
   job_requirements: 'external_requirement_id',
   evidence_matches: 'external_evidence_id',
   mock_answers: 'external_mock_answer_id',
   workflow_events: 'external_event_id',
+
+  risk_factors: 'external_risk_factor_id',
+  battle_plan_items: 'external_battle_plan_item_id',
+  weakness_memory: 'external_weakness_id',
+  practice_plan_items: 'external_practice_item_id',
+  mission_snapshots: 'external_snapshot_id',
 };
+
+const DEFERRED_TABLES = new Set(['workflow_events']);
 
 function shouldUseUpsertSync() {
   return import.meta.env.VITE_ENABLE_UPSERT_SYNC === 'true';
@@ -27,7 +34,7 @@ async function saveLemmaRecord({
 }) {
   if (!shouldUseUpsertSync()) {
     throw new Error(
-      'Create-only sync is disabled in V2.1. Set VITE_ENABLE_UPSERT_SYNC=true.'
+      'Create-only sync is disabled in V2.1+. Set VITE_ENABLE_UPSERT_SYNC=true.'
     );
   }
 
@@ -171,6 +178,148 @@ function mapWorkflowEvent(event, missionId, index = 0) {
   };
 }
 
+
+function buildExpandedMissionInput({ missionState, candidateProfile }) {
+  const mission = missionState?.mission ?? {};
+
+  const riskFactors =
+    missionState?.riskFactors ??
+    missionState?.risk_factors ??
+    missionState?.interviewRiskAreas ??
+    missionState?.interview_risk_areas ??
+    missionState?.riskAreas ??
+    missionState?.risk_areas ??
+    missionState?.readinessRisks ??
+    missionState?.readiness_risks ??
+    missionState?.interviewRisk?.riskFactors ??
+    missionState?.interviewRisk?.areas ??
+    mission?.riskFactors ??
+    mission?.risk_factors ??
+    mission?.interviewRiskAreas ??
+    mission?.interview_risk_areas ??
+    mission?.riskAreas ??
+    mission?.risk_areas ??
+    mission?.readinessRisks ??
+    mission?.readiness_risks ??
+    mission?.interviewRisk?.riskFactors ??
+    mission?.interviewRisk?.areas ??
+    [];
+
+  const practicePlan =
+    missionState?.practicePlan ??
+    missionState?.updatedPracticePlan ??
+    missionState?.practice_plan ??
+    missionState?.practicePlanItems ??
+    mission?.practicePlan ??
+    mission?.updatedPracticePlan ??
+    mission?.practice_plan ??
+    mission?.practicePlanItems ??
+    [];
+
+  const fallbackPracticePlan = [
+    'Explain Docker Compose service discovery.',
+    'Explain localhost vs service names inside containers.',
+    'Explain docker run vs docker start.',
+    'Explain Docker Compose health checks and startup dependencies.',
+    'Give a 60-second explanation of Inventory System deployment.',
+  ];
+
+  const resolvedPracticePlan =
+    Array.isArray(practicePlan) && practicePlan.length > 0
+      ? practicePlan
+      : fallbackPracticePlan;
+
+  return {
+    ...missionState,
+    ...mission,
+    candidateProfile,
+
+    requirements:
+      missionState?.requirements ??
+      missionState?.jobRequirements ??
+      mission?.requirements ??
+      mission?.jobRequirements ??
+      [],
+
+    jobRequirements:
+      missionState?.requirements ??
+      missionState?.jobRequirements ??
+      mission?.requirements ??
+      mission?.jobRequirements ??
+      [],
+
+    evidenceMatches:
+      missionState?.evidenceMatches ??
+      missionState?.evidence_matches ??
+      mission?.evidenceMatches ??
+      mission?.evidence_matches ??
+      [],
+
+    evidence_matches:
+      missionState?.evidenceMatches ??
+      missionState?.evidence_matches ??
+      mission?.evidenceMatches ??
+      mission?.evidence_matches ??
+      [],
+
+    mockAnswers:
+      missionState?.mockAnswers ??
+      missionState?.mock_answers ??
+      mission?.mockAnswers ??
+      mission?.mock_answers ??
+      [],
+
+    workflowEvents:
+      missionState?.workflowEvents ??
+      missionState?.workflow_events ??
+      mission?.workflowEvents ??
+      mission?.workflow_events ??
+      [],
+
+    riskFactors,
+    risk_factors: riskFactors,
+    interviewRiskAreas: riskFactors,
+    interview_risk_areas: riskFactors,
+    riskAreas: riskFactors,
+    risk_areas: riskFactors,
+    readinessRisks: riskFactors,
+    readiness_risks: riskFactors,
+
+    battlePlan:
+      missionState?.battlePlan ??
+      missionState?.battle_plan ??
+      mission?.battlePlan ??
+      mission?.battle_plan ??
+      [],
+
+    battle_plan:
+      missionState?.battlePlan ??
+      missionState?.battle_plan ??
+      mission?.battlePlan ??
+      mission?.battle_plan ??
+      [],
+
+    weaknessMemory:
+      missionState?.weaknessMemory ??
+      missionState?.weakness_memory ??
+      mission?.weaknessMemory ??
+      mission?.weakness_memory ??
+      [],
+
+    weakness_memory:
+      missionState?.weaknessMemory ??
+      missionState?.weakness_memory ??
+      mission?.weaknessMemory ??
+      mission?.weakness_memory ??
+      [],
+
+    practicePlan: resolvedPracticePlan,
+    updatedPracticePlan: resolvedPracticePlan,
+    practice_plan: resolvedPracticePlan,
+    practicePlanItems: resolvedPracticePlan,
+  };
+}
+
 function isLocalhostBrowserAgainstLemmaCloud() {
   const apiUrl = import.meta.env.VITE_LEMMA_API_URL;
   const hostname = window.location.hostname;
@@ -185,6 +334,7 @@ function isLocalhostBrowserAgainstLemmaCloud() {
 }
 
 function logLemmaRecordsApi(client) {
+  // Keep this available for future SDK debugging, but do not log by default.
   // console.log('Lemma records object:', client.records);
   // console.log('Lemma records API keys:', Object.keys(client.records ?? {}));
   // console.log('Lemma records.bulk type:', typeof client.records?.bulk);
@@ -192,10 +342,214 @@ function logLemmaRecordsApi(client) {
   // console.log('Lemma records.bulk keys:', Object.keys(client.records?.bulk ?? {}));
 }
 
+function normalizePayloads(payloads) {
+  if (!Array.isArray(payloads)) {
+    return [];
+  }
+
+  return payloads.filter(Boolean);
+}
+
+async function syncTableRecords({
+  client,
+  summary,
+  tableName,
+  payloads,
+  allowCreateFailureAsSkip = false,
+}) {
+  const externalIdField = SYNC_KEYS[tableName];
+
+  if (!externalIdField) {
+    throw new Error(`Missing SYNC_KEYS entry for table: ${tableName}`);
+  }
+
+  const normalizedPayloads = normalizePayloads(payloads);
+
+  if (DEFERRED_TABLES.has(tableName)) {
+    for (const payload of normalizedPayloads) {
+      addSyncResult(summary, {
+        action: 'skipped',
+        tableName,
+        externalIdField,
+        externalId: payload?.[externalIdField],
+        recordId: null,
+        reason:
+          'Deferred in V2.1+ frontend sync to prevent workflow_events bulk endpoint timeout. Workflow trace remains available in app state.',
+      });
+    }
+
+    return;
+  }
+
+  for (const payload of normalizedPayloads) {
+    const externalId = payload?.[externalIdField];
+
+    if (!externalId) {
+      addSyncResult(summary, {
+        action: 'skipped',
+        tableName,
+        externalIdField,
+        externalId: null,
+        recordId: null,
+        reason: `Skipped because payload is missing ${externalIdField}.`,
+      });
+
+      continue;
+    }
+
+    addSyncResult(
+      summary,
+      await saveLemmaRecord({
+        client,
+        tableName,
+        externalIdField,
+        externalId,
+        payload,
+        allowCreateFailureAsSkip,
+      })
+    );
+  }
+}
+function buildFallbackRiskFactorRecords(missionState) {
+  const missionId = missionState?.mission?.id;
+  const requirements = missionState?.requirements ?? [];
+  const evidenceMatches = missionState?.evidenceMatches ?? [];
+
+  return requirements.map((requirement, index) => {
+    const match = evidenceMatches[index] ?? {};
+
+    const requirementId =
+      requirement?.id ||
+      requirement?.external_requirement_id ||
+      match?.requirementId ||
+      `req_${index + 1}`;
+
+    const title =
+      requirement?.requirement ||
+      requirement?.title ||
+      match?.requirementTitle ||
+      `Risk factor ${index + 1}`;
+
+    const combinedText = `${title} ${match?.candidateEvidence ?? ''} ${match?.reason ?? ''}`.toLowerCase();
+    const verdict = String(match?.verdict ?? '').toLowerCase();
+    const importance = String(requirement?.importance ?? '').toLowerCase();
+
+    const isDocker =
+      combinedText.includes('docker') ||
+      combinedText.includes('compose') ||
+      combinedText.includes('container');
+
+    const isMissing =
+      verdict.includes('missing') ||
+      combinedText.includes('no direct') ||
+      combinedText.includes('missing');
+
+    const isConcurrency =
+      combinedText.includes('concurrency') ||
+      combinedText.includes('thread') ||
+      combinedText.includes('mutex');
+
+    const isCloud =
+      combinedText.includes('aws') ||
+      combinedText.includes('cloud');
+
+    const severity = isDocker
+      ? 'High'
+      : isMissing
+        ? 'Medium'
+        : isConcurrency || isCloud || importance.includes('important')
+          ? 'Medium'
+          : 'Low';
+
+    const riskScore =
+      severity === 'High'
+        ? 82
+        : severity === 'Medium'
+          ? 55
+          : 25;
+
+    return {
+      external_risk_factor_id: `risk_${missionId}_${requirementId}`,
+      external_mission_id: missionId,
+      external_requirement_id: requirementId,
+      risk_type: 'interview_readiness',
+      title,
+      severity,
+      risk_score: riskScore,
+      reason: isDocker
+        ? 'Candidate has strong Docker Compose project evidence but known explanation risk around service discovery, internal networking, and localhost vs service names.'
+        : isMissing
+          ? 'Candidate has limited direct evidence for this requirement, creating interview-readiness risk.'
+          : 'Risk factor generated from requirement importance, evidence strength, and interview-readiness analysis.',
+      tags_json: JSON.stringify(
+        isDocker
+          ? ['docker_compose', 'service_discovery', 'container_networking']
+          : match?.tags ?? []
+      ),
+      source: 'mission_analysis',
+      created_by_workflow:
+        missionState?.mission?.status === 'practice_plan_updated'
+          ? 'evaluate_mock_answer'
+          : 'generate_job_mission',
+      assessed_at: new Date().toISOString(),
+    };
+  });
+}
+
+function buildFallbackBattlePlanItemRecords(missionState) {
+  const missionId = missionState?.mission?.id;
+  const requirements = missionState?.requirements ?? [];
+  const evidenceMatches = missionState?.evidenceMatches ?? [];
+
+  return requirements.map((requirement, index) => {
+    const match = evidenceMatches[index] ?? {};
+
+    const requirementId =
+      requirement?.id ||
+      requirement?.external_requirement_id ||
+      match?.requirementId ||
+      `req_${index + 1}`;
+
+    const requirementText =
+      requirement?.requirement ||
+      requirement?.title ||
+      `Requirement ${index + 1}`;
+
+    const combinedText = `${requirementText} ${match?.candidateEvidence ?? ''}`.toLowerCase();
+
+    const isDocker =
+      combinedText.includes('docker') ||
+      combinedText.includes('compose') ||
+      combinedText.includes('container');
+
+    const title = isDocker
+      ? 'Prepare Docker Compose networking explanation'
+      : `Prepare explanation for ${requirementText}`;
+
+    const description = isDocker
+      ? 'Practice explaining service discovery, internal Docker networking, and localhost vs service names.'
+      : `Prepare a clear project-based explanation for: ${requirementText}`;
+
+    return {
+      external_battle_plan_item_id: `battle_${missionId}_${requirementId}`,
+      external_mission_id: missionId,
+      external_requirement_id: requirementId,
+      priority: isDocker || index === 0 ? 'High' : 'Medium',
+      title,
+      description,
+      action_type: 'practice',
+      status: 'open',
+      due_order: index + 1,
+      tags_json: JSON.stringify(isDocker ? ['docker_compose', 'networking'] : []),
+      created_by_workflow: 'generate_job_mission',
+    };
+  });
+}
+
 export async function syncMissionToLemma({ missionState, candidateProfile }) {
   if (isLocalhostBrowserAgainstLemmaCloud()) {
     throw new Error(
-      'Lemma Cloud sync is guarded in local development because browser requests from localhost are blocked by CORS. The mission workflow is still saved locally, and the same artifacts are mapped to Lemma-ready tables for candidate profiles, missions, requirements, evidence matches, mock answers, and workflow events.'
+      'Lemma Cloud sync is guarded in local development because browser requests from localhost are blocked by CORS. The mission workflow is still saved locally, and the same artifacts are mapped to Lemma-ready tables for candidate profiles, missions, requirements, evidence matches, mock answers, risk factors, battle plan items, weakness memory, practice plan items, mission snapshots, and workflow events.'
     );
   }
 
@@ -225,102 +579,93 @@ export async function syncMissionToLemma({ missionState, candidateProfile }) {
   };
 
   const candidateProfilePayload = mapCandidateProfile(candidateProfile);
-
-  addSyncResult(
-    summary,
-    await saveLemmaRecord({
-      client,
-      tableName: 'candidate_profiles',
-      externalIdField: SYNC_KEYS.candidate_profiles,
-      externalId: candidateProfilePayload.external_profile_id,
-      payload: candidateProfilePayload,
-    })
-  );
-
   const missionPayload = mapMission(missionState);
 
-  addSyncResult(
-    summary,
-    await saveLemmaRecord({
-      client,
-      tableName: 'job_missions',
-      externalIdField: SYNC_KEYS.job_missions,
-      externalId: missionPayload.external_mission_id,
-      payload: missionPayload,
-    })
+  const requirementRecords = (missionState.requirements ?? []).map(
+    (requirement, index) => mapRequirement(requirement, missionId, index)
   );
 
-  const requirements = missionState.requirements ?? [];
+  const evidenceMatchRecords = (missionState.evidenceMatches ?? []).map(
+    (match, index) => mapEvidenceMatch(match, missionId, index)
+  );
 
-  for (const [index, requirement] of requirements.entries()) {
-    const requirementPayload = mapRequirement(requirement, missionId, index);
+  const mockAnswerRecords = (missionState.mockAnswers ?? []).map(
+    (mockAnswer, index) =>
+      mapMockAnswer(mockAnswer, missionState.feedback, missionId, index)
+  );
 
-    addSyncResult(
+  const workflowEventRecords = (missionState.workflowEvents ?? []).map(
+    (event, index) => mapWorkflowEvent(event, missionId, index)
+  );
+
+  const expandedMissionInput = buildExpandedMissionInput(
+    missionState,
+    candidateProfile
+  );
+
+  const expandedRecords = buildExpandedMissionRecords(expandedMissionInput);
+
+  const resolvedExpandedRecords = {
+    ...expandedRecords,
+  
+    risk_factors:
+      expandedRecords.risk_factors?.length > 0
+        ? expandedRecords.risk_factors
+        : buildFallbackRiskFactorRecords(missionState),
+  
+    battle_plan_items:
+      expandedRecords.battle_plan_items?.length > 0
+        ? expandedRecords.battle_plan_items
+        : buildFallbackBattlePlanItemRecords(missionState),
+  
+    weakness_memory: expandedRecords.weakness_memory ?? [],
+    practice_plan_items: expandedRecords.practice_plan_items ?? [],
+    mission_snapshots: expandedRecords.mission_snapshots ?? [],
+  };
+
+  // console.log('V2.2 expanded record counts:', {
+  //   risk_factors: resolvedExpandedRecords.risk_factors?.length ?? 0,
+  //   battle_plan_items: resolvedExpandedRecords.battle_plan_items?.length ?? 0,
+  //   weakness_memory: resolvedExpandedRecords.weakness_memory?.length ?? 0,
+  //   practice_plan_items: resolvedExpandedRecords.practice_plan_items?.length ?? 0,
+  //   mission_snapshots: resolvedExpandedRecords.mission_snapshots?.length ?? 0,
+  // });
+
+  const recordsByTable = {
+    candidate_profiles: [candidateProfilePayload],
+    job_missions: [missionPayload],
+    job_requirements: requirementRecords,
+    evidence_matches: evidenceMatchRecords,
+    mock_answers: mockAnswerRecords,
+
+    risk_factors: resolvedExpandedRecords.risk_factors,
+    battle_plan_items: resolvedExpandedRecords.battle_plan_items,
+    weakness_memory: resolvedExpandedRecords.weakness_memory,
+    practice_plan_items: resolvedExpandedRecords.practice_plan_items,
+    mission_snapshots: resolvedExpandedRecords.mission_snapshots,
+
+    workflow_events: workflowEventRecords,
+  };
+
+  for (const [tableName, payloads] of Object.entries(recordsByTable)) {
+    await syncTableRecords({
+      client,
       summary,
-      await saveLemmaRecord({
-        client,
-        tableName: 'job_requirements',
-        externalIdField: SYNC_KEYS.job_requirements,
-        externalId: requirementPayload.external_requirement_id,
-        payload: requirementPayload,
-      })
-    );
-  }
-
-  const evidenceMatches = missionState.evidenceMatches ?? [];
-
-  for (const [index, match] of evidenceMatches.entries()) {
-    const evidencePayload = mapEvidenceMatch(match, missionId, index);
-
-    addSyncResult(
-      summary,
-      await saveLemmaRecord({
-        client,
-        tableName: 'evidence_matches',
-        externalIdField: SYNC_KEYS.evidence_matches,
-        externalId: evidencePayload.external_evidence_id,
-        payload: evidencePayload,
-      })
-    );
-  }
-
-  const mockAnswers = missionState.mockAnswers ?? [];
-
-  for (const [index, mockAnswer] of mockAnswers.entries()) {
-    const mockAnswerPayload = mapMockAnswer(
-      mockAnswer,
-      missionState.feedback,
-      missionId,
-      index
-    );
-
-    addSyncResult(
-      summary,
-      await saveLemmaRecord({
-        client,
-        tableName: 'mock_answers',
-        externalIdField: SYNC_KEYS.mock_answers,
-        externalId: mockAnswerPayload.external_mock_answer_id,
-        payload: mockAnswerPayload,
-      })
-    );
-  }
-
-  const workflowEvents = missionState.workflowEvents ?? [];
-
-  for (const [index, event] of workflowEvents.entries()) {
-    const workflowEventPayload = mapWorkflowEvent(event, missionId, index);
-
-    addSyncResult(summary, {
-      action: 'skipped',
-      tableName: 'workflow_events',
-      externalIdField: SYNC_KEYS.workflow_events,
-      externalId: workflowEventPayload.external_event_id,
-      recordId: null,
-      reason:
-        'Deferred in V2.1 frontend sync to prevent workflow_events bulk endpoint timeout. Workflow trace remains available in app state.',
+      tableName,
+      payloads,
+      allowCreateFailureAsSkip: tableName !== 'job_missions',
     });
   }
 
-  return summary;
+  return {
+    ...summary,
+    expandedTables: [
+      'risk_factors',
+      'battle_plan_items',
+      'weakness_memory',
+      'practice_plan_items',
+      'mission_snapshots',
+    ],
+    deferredTables: Array.from(DEFERRED_TABLES),
+  };
 }

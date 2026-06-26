@@ -1,0 +1,97 @@
+{
+    "name": "risk_factors",
+    "primary_key_column": "id",
+    "enable_rls": false,
+    "visibility": "POD",
+    "columns": [
+      {
+        "name": "external_risk_factor_id",
+        "type": "TEXT",
+        "required": true,
+        "max_length": 160
+      },
+      {
+        "name": "external_mission_id",
+        "type": "TEXT",
+        "required": true,
+        "max_length": 160
+      },
+      {
+        "name": "external_requirement_id",
+        "type": "TEXT",
+        "required": false,
+        "max_length": 160
+      },
+      {
+        "name": "external_weakness_id",
+        "type": "TEXT",
+        "required": false,
+        "max_length": 160
+      },
+      {
+        "name": "risk_type",
+        "type": "ENUM",
+        "required": true,
+        "options": [
+          "evidence_gap",
+          "interview_readiness",
+          "skill_gap",
+          "seniority_mismatch",
+          "domain_gap",
+          "communication_risk",
+          "resume_positioning",
+          "application_risk"
+        ]
+      },
+      {
+        "name": "title",
+        "type": "TEXT",
+        "required": true,
+        "max_length": 240
+      },
+      {
+        "name": "severity",
+        "type": "ENUM",
+        "required": true,
+        "options": ["Low", "Medium", "Medium-High", "High", "Critical"]
+      },
+      {
+        "name": "risk_score",
+        "type": "INTEGER",
+        "required": true
+      },
+      {
+        "name": "reason",
+        "type": "TEXT",
+        "required": true
+      },
+      {
+        "name": "mitigation",
+        "type": "TEXT",
+        "required": false
+      },
+      {
+        "name": "tags_json",
+        "type": "JSON",
+        "required": false
+      },
+      {
+        "name": "source",
+        "type": "TEXT",
+        "required": false,
+        "max_length": 160
+      },
+      {
+        "name": "created_by_workflow",
+        "type": "TEXT",
+        "required": false,
+        "max_length": 160
+      },
+      {
+        "name": "assessed_at",
+        "type": "TEXT",
+        "required": true
+      }
+    ],
+    "config": {}
+  }

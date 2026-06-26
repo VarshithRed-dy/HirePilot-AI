@@ -190,13 +190,15 @@ export default function MissionDetail() {
       <LemmaIntegrationStatus />
 
       <LemmaStateInspector
-        requirementsCount={missionState.requirements.length}
-        evidenceMatchesCount={missionState.evidenceMatches.length}
-        riskFactorsCount={missionState.riskFactors.length}
-        battlePlanCount={missionState.battlePlan.length}
-        mockAnswersCount={missionState.mockAnswers.length}
-        workflowEventsCount={missionState.workflowEvents.length}
-        weaknessMemoryCount={missionState.weaknessMemory.length}
+        missionState={missionState}
+        candidateProfile={candidateProfile}
+        requirementsCount={missionState.requirements?.length ?? 0}
+        evidenceMatchesCount={missionState.evidenceMatches?.length ?? 0}
+        riskFactorsCount={missionState.riskFactors?.length ?? 0}
+        battlePlanCount={missionState.battlePlan?.length ?? 0}
+        mockAnswersCount={missionState.mockAnswers?.length ?? 0}
+        workflowEventsCount={missionState.workflowEvents?.length ?? 0}
+        weaknessMemoryCount={missionState.weaknessMemory?.length ?? 0}
       />
 
       <WorkflowTrace workflowEvents={missionState.workflowEvents} />

@@ -1,0 +1,126 @@
+{
+    "name": "mission_snapshots",
+    "primary_key_column": "id",
+    "enable_rls": false,
+    "visibility": "POD",
+    "columns": [
+      {
+        "name": "external_snapshot_id",
+        "type": "TEXT",
+        "required": true,
+        "max_length": 160
+      },
+      {
+        "name": "external_mission_id",
+        "type": "TEXT",
+        "required": true,
+        "max_length": 160
+      },
+      {
+        "name": "snapshot_type",
+        "type": "ENUM",
+        "required": true,
+        "options": [
+          "created",
+          "after_requirements_extracted",
+          "after_evidence_matched",
+          "after_fit_scored",
+          "after_risk_scored",
+          "after_battle_plan_ready",
+          "after_mock_answer",
+          "after_weakness_memory_updated",
+          "after_practice_plan_updated",
+          "manual_checkpoint"
+        ]
+      },
+      {
+        "name": "mission_status",
+        "type": "ENUM",
+        "required": true,
+        "options": [
+          "created",
+          "requirements_extracted",
+          "evidence_matched",
+          "fit_scored",
+          "risk_scored",
+          "battle_plan_ready",
+          "mock_answer_submitted",
+          "weakness_memory_updated",
+          "practice_plan_updated"
+        ]
+      },
+      {
+        "name": "evidence_fit_score",
+        "type": "INTEGER",
+        "required": false
+      },
+      {
+        "name": "interview_risk_score",
+        "type": "INTEGER",
+        "required": false
+      },
+      {
+        "name": "interview_risk_level",
+        "type": "ENUM",
+        "required": false,
+        "options": ["Low", "Medium", "Medium-High", "High"]
+      },
+      {
+        "name": "decision",
+        "type": "ENUM",
+        "required": false,
+        "options": ["Apply", "Maybe", "Practice first"]
+      },
+      {
+        "name": "top_risk_summary",
+        "type": "TEXT",
+        "required": false
+      },
+      {
+        "name": "score_delta_json",
+        "type": "JSON",
+        "required": false
+      },
+      {
+        "name": "mission_json",
+        "type": "JSON",
+        "required": true
+      },
+      {
+        "name": "changed_fields_json",
+        "type": "JSON",
+        "required": false
+      },
+      {
+        "name": "source_external_id",
+        "type": "TEXT",
+        "required": false,
+        "max_length": 160
+      },
+      {
+        "name": "source_type",
+        "type": "ENUM",
+        "required": false,
+        "options": [
+          "workflow",
+          "mock_answer",
+          "manual_update",
+          "battle_plan_item",
+          "practice_plan_update",
+          "weakness_memory_update"
+        ]
+      },
+      {
+        "name": "created_by_workflow",
+        "type": "TEXT",
+        "required": false,
+        "max_length": 160
+      },
+      {
+        "name": "snapshot_at",
+        "type": "TEXT",
+        "required": true
+      }
+    ],
+    "config": {}
+  }

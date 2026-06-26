@@ -1,0 +1,95 @@
+{
+    "name": "practice_plan_items",
+    "primary_key_column": "id",
+    "enable_rls": false,
+    "visibility": "POD",
+    "columns": [
+      {
+        "name": "external_practice_item_id",
+        "type": "TEXT",
+        "required": true,
+        "max_length": 160
+      },
+      {
+        "name": "external_mission_id",
+        "type": "TEXT",
+        "required": true,
+        "max_length": 160
+      },
+      {
+        "name": "external_requirement_id",
+        "type": "TEXT",
+        "required": false,
+        "max_length": 160
+      },
+      {
+        "name": "external_weakness_id",
+        "type": "TEXT",
+        "required": false,
+        "max_length": 160
+      },
+      {
+        "name": "weakness_tag",
+        "type": "TEXT",
+        "required": false,
+        "max_length": 160
+      },
+      {
+        "name": "prompt",
+        "type": "TEXT",
+        "required": true
+      },
+      {
+        "name": "objective",
+        "type": "TEXT",
+        "required": false
+      },
+      {
+        "name": "expected_points_json",
+        "type": "JSON",
+        "required": false
+      },
+      {
+        "name": "priority",
+        "type": "ENUM",
+        "required": true,
+        "default": "Medium",
+        "options": ["Low", "Medium", "High", "Critical"]
+      },
+      {
+        "name": "status",
+        "type": "ENUM",
+        "required": true,
+        "default": "open",
+        "options": ["open", "in_progress", "answered", "reviewed", "mastered", "skipped"]
+      },
+      {
+        "name": "attempt_count",
+        "type": "INTEGER",
+        "required": true,
+        "default": 0
+      },
+      {
+        "name": "last_attempt_answer",
+        "type": "TEXT",
+        "required": false
+      },
+      {
+        "name": "last_feedback_json",
+        "type": "JSON",
+        "required": false
+      },
+      {
+        "name": "mastery_score",
+        "type": "INTEGER",
+        "required": false
+      },
+      {
+        "name": "created_by_workflow",
+        "type": "TEXT",
+        "required": false,
+        "max_length": 160
+      }
+    ],
+    "config": {}
+  }
