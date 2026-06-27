@@ -13,6 +13,8 @@ import {
   seededRequirements,
 } from '../demo/seededMission';
 
+import { DEFAULT_CANDIDATE_EVIDENCE } from '../evidence/candidateEvidenceLibrary';
+import { matchCandidateEvidence } from '../evidence/matchCandidateEvidence';
 import { saveMissionToHistory } from '../storage/missionHistoryStore';
 
 function createId(prefix) {
@@ -54,6 +56,8 @@ function createWorkflowEvent({
   artifactTable = null,
   artifactRecordId = null,
 }) {
+  const now = new Date().toISOString();
+
   return {
     id: createId('event'),
     external_event_id: createId('event_external'),
@@ -66,17 +70,24 @@ function createWorkflowEvent({
     artifact_table: artifactTable,
     artifactRecordId,
     artifact_record_id: artifactRecordId,
-    createdAt: new Date().toISOString(),
-    created_at: new Date().toISOString(),
+    createdAt: now,
+    created_at: now,
   };
 }
 
 function normalizeRequirement(requirement, index, source) {
-  const title = requirement?.title || requirement?.name || `Requirement ${index + 1}`;
+  const title =
+    requirement?.title ||
+    requirement?.requirement ||
+    requirement?.name ||
+    `Requirement ${index + 1}`;
+
   const baseId =
     requirement?.id ||
     requirement?.requirementId ||
+    requirement?.requirement_id ||
     requirement?.external_requirement_id ||
+    requirement?.externalRequirementId ||
     `req_${slugify(title)}_${index + 1}`;
 
   const externalRequirementId =
@@ -88,61 +99,70 @@ function normalizeRequirement(requirement, index, source) {
       source,
     })}`;
 
-    return {
-      ...requirement,
-    
-      id: baseId,
-      requirementId: baseId,
-      requirement_id: baseId,
-    
-      external_requirement_id: externalRequirementId,
-      externalRequirementId: externalRequirementId,
-    
-      // Old table/component compatibility
-      requirement: title,
-    
-      title,
-      description:
-        requirement?.description ||
-        requirement?.summary ||
-        `${title} is relevant for this job mission.`,
-    
-      sourceText:
-        requirement?.sourceText ||
-        requirement?.source_text ||
-        requirement?.description ||
-        '',
-      source_text:
-        requirement?.sourceText ||
-        requirement?.source_text ||
-        requirement?.description ||
-        '',
-    
-      importance: requirement?.importance || 'Important',
-      category: requirement?.category || 'General',
-    
-      keywords: safeArray(requirement?.keywords),
-      keywords_json: JSON.stringify(safeArray(requirement?.keywords)),
-    
-      interviewProbe:
-        requirement?.interviewProbe ||
-        requirement?.interview_probe ||
-        `Explain your experience with ${title} using a real project example.`,
-    
-      interview_probe:
-        requirement?.interview_probe ||
-        requirement?.interviewProbe ||
-        `Explain your experience with ${title} using a real project example.`,
-    
-      source: requirement?.source || source,
-      extractionConfidence:
-        requirement?.extractionConfidence ??
-        requirement?.extraction_confidence ??
-        null,
-    
-      dueOrder: requirement?.dueOrder || requirement?.due_order || index + 1,
-      due_order: requirement?.dueOrder || requirement?.due_order || index + 1,
-    };
+  const keywords = safeArray(requirement?.keywords);
+
+  return {
+    ...requirement,
+
+    id: baseId,
+    requirementId: baseId,
+    requirement_id: baseId,
+
+    external_requirement_id: externalRequirementId,
+    externalRequirementId: externalRequirementId,
+
+    requirement: title,
+    title,
+
+    description:
+      requirement?.description ||
+      requirement?.summary ||
+      requirement?.sourceText ||
+      requirement?.source_text ||
+      `${title} is relevant for this job mission.`,
+
+    sourceText:
+      requirement?.sourceText ||
+      requirement?.source_text ||
+      requirement?.description ||
+      '',
+    source_text:
+      requirement?.sourceText ||
+      requirement?.source_text ||
+      requirement?.description ||
+      '',
+
+    importance: requirement?.importance || 'Important',
+    category: requirement?.category || 'General',
+
+    keywords,
+    keywords_json: JSON.stringify(keywords),
+
+    interviewProbe:
+      requirement?.interviewProbe ||
+      requirement?.interview_probe ||
+      `Explain your experience with ${title} using a real project example.`,
+
+    interview_probe:
+      requirement?.interview_probe ||
+      requirement?.interviewProbe ||
+      `Explain your experience with ${title} using a real project example.`,
+
+    source: requirement?.source || source,
+
+    extractionConfidence:
+      requirement?.extractionConfidence ??
+      requirement?.extraction_confidence ??
+      null,
+
+    extraction_confidence:
+      requirement?.extraction_confidence ??
+      requirement?.extractionConfidence ??
+      null,
+
+    dueOrder: requirement?.dueOrder || requirement?.due_order || index + 1,
+    due_order: requirement?.dueOrder || requirement?.due_order || index + 1,
+  };
 }
 
 function resolveRequirements({ extractedRequirements, source }) {
@@ -165,6 +185,7 @@ function resolveRequirements({ extractedRequirements, source }) {
 function requirementSearchText(requirement) {
   return [
     requirement?.title,
+    requirement?.requirement,
     requirement?.description,
     requirement?.category,
     ...(Array.isArray(requirement?.keywords) ? requirement.keywords : []),
@@ -177,23 +198,26 @@ function requirementSearchText(requirement) {
 function buildEvidenceMatchForRequirement(requirement, index) {
   const text = requirementSearchText(requirement);
   const requirementId = requirement.id || requirement.requirementId;
-  const externalRequirementId = requirement.external_requirement_id || requirementId;
+  const externalRequirementId =
+    requirement.external_requirement_id || requirement.externalRequirementId || requirementId;
 
   const base = {
     id: `match_${requirementId}`,
     external_evidence_id: `evidence_${externalRequirementId}`,
     evidenceId: `evidence_${externalRequirementId}`,
-  
+
     requirementId,
     requirement_id: requirementId,
     external_requirement_id: externalRequirementId,
-  
-    // Old/new UI compatibility
+    externalRequirementId: externalRequirementId,
+
     requirement: requirement.requirement || requirement.title || '',
     jobRequirement: requirement.requirement || requirement.title || '',
     job_requirement: requirement.requirement || requirement.title || '',
     requirementTitle: requirement.title || requirement.requirement || '',
     requirement_title: requirement.title || requirement.requirement || '',
+
+    source: 'keyword_placeholder',
   };
 
   if (
@@ -319,6 +343,13 @@ function buildEvidenceMatchForRequirement(requirement, index) {
         'Candidate should prepare a cloud deployment explanation or build evidence for this area.',
       confidence: 0.65,
       tags: ['cloud', 'aws'],
+      riskLevel: 'High',
+      riskScore: 85,
+      risk_score: 85,
+      riskReason:
+        'Candidate does not have strong cloud deployment evidence, so interview risk is high for this requirement.',
+      interviewRiskReason:
+        'Candidate does not have strong cloud deployment evidence, so interview risk is high for this requirement.',
     };
   }
 
@@ -342,6 +373,13 @@ function buildEvidenceMatchForRequirement(requirement, index) {
         'Candidate has some project-level testing or workflow evidence, but should prepare a stronger explanation.',
       confidence: 0.7,
       tags: ['testing', 'delivery'],
+      riskLevel: 'Medium',
+      riskScore: 58,
+      risk_score: 58,
+      riskReason:
+        'Candidate has partial testing evidence and should prepare a clearer project-specific testing strategy answer.',
+      interviewRiskReason:
+        'Candidate has partial testing evidence and should prepare a clearer project-specific testing strategy answer.',
     };
   }
 
@@ -353,24 +391,203 @@ function buildEvidenceMatchForRequirement(requirement, index) {
     evidenceTitle: 'Candidate project evidence pending review',
     evidence_title: 'Candidate project evidence pending review',
     evidenceSummary:
-      'This requirement was extracted from the job description and needs stronger candidate evidence mapping in V2.5.',
+      'This requirement was extracted from the job description and needs stronger candidate evidence mapping.',
     evidence_summary:
-      'This requirement was extracted from the job description and needs stronger candidate evidence mapping in V2.5.',
+      'This requirement was extracted from the job description and needs stronger candidate evidence mapping.',
     confidence: 0.55,
     tags: ['pending_evidence_review'],
+    riskLevel: 'Medium',
+    riskScore: 58,
+    risk_score: 58,
+    riskReason:
+      'Candidate has partial evidence and should prepare a stronger project-specific explanation.',
+    interviewRiskReason:
+      'Candidate has partial evidence and should prepare a stronger project-specific explanation.',
   };
 }
 
-function resolveEvidenceMatches({ requirements, extractedRequirements }) {
+function normalizeEvidenceMatch(match, requirement, index, evidenceSource) {
+  const requirementId =
+    requirement?.id ||
+    requirement?.requirementId ||
+    requirement?.requirement_id ||
+    match?.requirementId ||
+    match?.requirement_id ||
+    `req_${index + 1}`;
+
+  const externalRequirementId =
+    requirement?.external_requirement_id ||
+    requirement?.externalRequirementId ||
+    match?.external_requirement_id ||
+    match?.externalRequirementId ||
+    requirementId;
+
+  const evidenceTitle =
+    match?.evidenceTitle ||
+    match?.evidence_title ||
+    match?.candidateEvidence ||
+    match?.candidate_evidence ||
+    'Candidate evidence pending review';
+
+  const evidenceSummary =
+    match?.evidenceSummary ||
+    match?.evidence_summary ||
+    match?.candidateEvidence ||
+    match?.candidate_evidence ||
+    evidenceTitle;
+
+  const riskReason =
+    match?.riskReason ||
+    match?.interviewRiskReason ||
+    match?.risk_reason ||
+    match?.reason ||
+    'Candidate should prepare a clear project-specific explanation for this requirement.';
+
+  const matchedKeywords =
+    match?.matchedKeywords ||
+    match?.matched_keywords ||
+    [];
+
+  return {
+    ...match,
+
+    id: match?.id || `match_${externalRequirementId}`,
+    external_evidence_id:
+      match?.external_evidence_id ||
+      match?.externalEvidenceId ||
+      `evidence_${externalRequirementId}_${stableHash(evidenceTitle)}`,
+
+    evidenceId:
+      match?.evidenceId ||
+      match?.external_evidence_id ||
+      `evidence_${externalRequirementId}_${stableHash(evidenceTitle)}`,
+
+    requirementId,
+    requirement_id: requirementId,
+    external_requirement_id: externalRequirementId,
+    externalRequirementId: externalRequirementId,
+
+    requirement:
+      requirement?.requirement ||
+      requirement?.title ||
+      match?.requirement ||
+      match?.requirementTitle ||
+      '',
+    jobRequirement:
+      requirement?.requirement ||
+      requirement?.title ||
+      match?.jobRequirement ||
+      match?.requirementTitle ||
+      '',
+    job_requirement:
+      requirement?.requirement ||
+      requirement?.title ||
+      match?.job_requirement ||
+      match?.requirement_title ||
+      '',
+
+    requirementTitle:
+      match?.requirementTitle ||
+      match?.requirement_title ||
+      requirement?.title ||
+      requirement?.requirement ||
+      '',
+    requirement_title:
+      match?.requirement_title ||
+      match?.requirementTitle ||
+      requirement?.title ||
+      requirement?.requirement ||
+      '',
+
+    verdict: match?.verdict || 'Partial',
+
+    candidateEvidence: evidenceTitle,
+    candidate_evidence: evidenceTitle,
+
+    evidenceTitle,
+    evidence_title: evidenceTitle,
+
+    evidenceSummary,
+    evidence_summary: evidenceSummary,
+
+    evidenceInventoryId:
+      match?.evidenceInventoryId ||
+      match?.evidence_inventory_id ||
+      null,
+    evidence_inventory_id:
+      match?.evidence_inventory_id ||
+      match?.evidenceInventoryId ||
+      null,
+
+    confidence: Number(match?.confidence ?? 0.55),
+
+    matchedKeywords,
+    matched_keywords: matchedKeywords,
+
+    tags: safeArray(match?.tags),
+
+    source: match?.source || evidenceSource,
+
+    riskLevel: match?.riskLevel || match?.risk_level || 'Medium',
+    risk_level: match?.risk_level || match?.riskLevel || 'Medium',
+
+    riskScore: Number(match?.riskScore ?? match?.risk_score ?? 50),
+    risk_score: Number(match?.risk_score ?? match?.riskScore ?? 50),
+
+    riskReason,
+    risk_reason: riskReason,
+    interviewRiskReason: riskReason,
+    interview_risk_reason: riskReason,
+  };
+}
+
+function resolveEvidenceMatches({
+  requirements,
+  extractedRequirements,
+  reviewedEvidenceMatches,
+  candidateEvidence,
+  evidenceSource,
+}) {
+  const hasReviewedEvidenceMatches =
+    Array.isArray(reviewedEvidenceMatches) && reviewedEvidenceMatches.length > 0;
+
+  if (hasReviewedEvidenceMatches) {
+    return reviewedEvidenceMatches.map((match, index) =>
+      normalizeEvidenceMatch(
+        match,
+        requirements[index],
+        index,
+        evidenceSource || 'candidate_evidence_matching'
+      )
+    );
+  }
+
   const hasExtractedRequirements =
     Array.isArray(extractedRequirements) && extractedRequirements.length > 0;
 
-  if (!hasExtractedRequirements) {
-    return seededEvidenceMatches;
+  if (hasExtractedRequirements) {
+    const matchedEvidence = matchCandidateEvidence({
+      requirements,
+      candidateEvidence: candidateEvidence || DEFAULT_CANDIDATE_EVIDENCE,
+    });
+
+    return matchedEvidence.map((match, index) =>
+      normalizeEvidenceMatch(
+        match,
+        requirements[index],
+        index,
+        'candidate_evidence_matching'
+      )
+    );
   }
 
-  return requirements.map((requirement, index) =>
-    buildEvidenceMatchForRequirement(requirement, index)
+  return seededEvidenceMatches.map((match, index) =>
+    normalizeEvidenceMatch(
+      match,
+      requirements[index],
+      index,
+      'seeded_demo'
+    )
   );
 }
 
@@ -484,8 +701,8 @@ function buildRiskFactors({ evidenceMatches, weaknessMemory }) {
         jobNeed: 'Cloud exposure or deployment understanding',
         candidateEvidence: match.candidateEvidence || match.evidenceSummary,
         weaknessMemory: 'No weakness memory',
-        riskLevel: 'Medium',
-        riskScore: Number(match.riskScore ?? match.risk_score ?? 50),
+        riskLevel: 'High',
+        riskScore: Number(match.riskScore ?? match.risk_score ?? 85),
         reason:
           match.riskReason ||
           match.interviewRiskReason ||
@@ -498,13 +715,13 @@ function buildRiskFactors({ evidenceMatches, weaknessMemory }) {
       id: externalRiskFactorId,
       external_risk_factor_id: externalRiskFactorId,
       external_requirement_id: match.external_requirement_id || requirementId,
-      area: match.requirementTitle || match.requirement_title || 'Backend API',
+      area: match.requirementTitle || match.requirement_title || 'Requirement',
       title: `${match.requirementTitle || match.requirement_title || 'Requirement'} readiness risk`,
       jobNeed: 'Job requirement extracted from the role',
       candidateEvidence: match.candidateEvidence || match.evidenceSummary,
       weaknessMemory: hasWeakness ? 'Known weak area' : 'No weakness yet',
-      riskLevel: hasWeakness ? 'Medium-High' : 'Low',
-      riskScore: Number(match.riskScore ?? match.risk_score ?? 30),
+      riskLevel: hasWeakness ? 'Medium-High' : match.riskLevel || 'Medium',
+      riskScore: Number(match.riskScore ?? match.risk_score ?? 45),
       reason:
         match.riskReason ||
         match.interviewRiskReason ||
@@ -546,7 +763,11 @@ function buildBattlePlan({ requirements, evidenceMatches }) {
   }
 
   if (highRiskMatch && !dockerRequirement) {
-    plan.push(`Prepare a project-specific explanation for ${highRiskMatch.requirementTitle || 'the highest-risk requirement'}.`);
+    plan.push(
+      `Prepare a project-specific explanation for ${
+        highRiskMatch.requirementTitle || 'the highest-risk requirement'
+      }.`
+    );
   }
 
   if (cloudRequirement) {
@@ -562,7 +783,6 @@ function buildHistoryPayload({ missionState, mission, timestamp }) {
   return {
     ...missionState,
 
-    // Root-level dashboard fields for V2.3/V2.4 mission history.
     id: mission.external_mission_id || mission.id,
     external_mission_id: mission.external_mission_id || mission.id,
     external_profile_id: mission.external_profile_id,
@@ -583,12 +803,16 @@ function buildHistoryPayload({ missionState, mission, timestamp }) {
 
     jobDescription: mission.jobDescription,
     job_description: mission.jobDescription,
+
     requirementSource: mission.requirementSource,
     requirement_source: mission.requirementSource,
     extractionMode: mission.extractionMode,
     extraction_mode: mission.extractionMode,
     extractionReason: mission.extractionReason,
     extraction_reason: mission.extractionReason,
+
+    evidenceSource: mission.evidenceSource,
+    evidence_source: mission.evidenceSource,
 
     sync_status: 'not_synced',
     last_updated_at: timestamp,
@@ -603,8 +827,11 @@ export function generateJobMission({
   job,
   jobDescription = '',
   extractedRequirements = null,
+  reviewedEvidenceMatches = null,
+  candidateEvidence = DEFAULT_CANDIDATE_EVIDENCE,
   extractionResult = null,
   source = 'seeded_demo',
+  evidenceSource = 'candidate_evidence_matching',
 } = {}) {
   const missionId = createId('mission');
   const timestamp = new Date().toISOString();
@@ -629,6 +856,10 @@ export function generateJobMission({
 
   const requirementSource = hasLiveRequirements ? source : 'seeded_demo';
 
+  const resolvedEvidenceSource = hasLiveRequirements
+    ? evidenceSource || 'candidate_evidence_matching'
+    : 'seeded_demo';
+
   const requirements = resolveRequirements({
     extractedRequirements,
     source: requirementSource,
@@ -637,6 +868,9 @@ export function generateJobMission({
   const evidenceMatches = resolveEvidenceMatches({
     requirements,
     extractedRequirements,
+    reviewedEvidenceMatches,
+    candidateEvidence,
+    evidenceSource: resolvedEvidenceSource,
   });
 
   const weaknessMemory = initialWeaknessMemory;
@@ -664,10 +898,17 @@ export function generateJobMission({
 
     requirementSource,
     requirement_source: requirementSource,
-    extractionMode: extractionResult?.mode || (hasLiveRequirements ? 'deterministic_extraction' : 'seeded_demo'),
-    extraction_mode: extractionResult?.mode || (hasLiveRequirements ? 'deterministic_extraction' : 'seeded_demo'),
+    extractionMode:
+      extractionResult?.mode ||
+      (hasLiveRequirements ? 'deterministic_extraction' : 'seeded_demo'),
+    extraction_mode:
+      extractionResult?.mode ||
+      (hasLiveRequirements ? 'deterministic_extraction' : 'seeded_demo'),
     extractionReason: extractionResult?.reason || '',
     extraction_reason: extractionResult?.reason || '',
+
+    evidenceSource: resolvedEvidenceSource,
+    evidence_source: resolvedEvidenceSource,
 
     status: 'battle_plan_ready',
     evidenceFitScore,
@@ -707,7 +948,9 @@ export function generateJobMission({
       artifactRecordId: safeCandidateProfile.id,
     }),
     createWorkflowEvent({
-      step: hasLiveRequirements ? 'requirements_extracted_from_jd' : 'requirements_loaded_from_seed',
+      step: hasLiveRequirements
+        ? 'requirements_extracted_from_jd'
+        : 'requirements_loaded_from_seed',
       summary: hasLiveRequirements
         ? `Extracted ${requirements.length} requirements from the pasted job description.`
         : 'Loaded seeded demo requirements.',
@@ -715,9 +958,11 @@ export function generateJobMission({
       artifactRecordId: missionId,
     }),
     createWorkflowEvent({
-      step: 'evidence_matched',
+      step: hasLiveRequirements
+        ? 'candidate_evidence_matched'
+        : 'evidence_matched',
       summary: hasLiveRequirements
-        ? 'Mapped extracted requirements to candidate evidence using V2.4 keyword-based placeholder matching.'
+        ? 'Matched extracted requirements against the candidate evidence library using V2.5 deterministic evidence matching.'
         : 'Matched candidate projects and skills to seeded job requirements.',
       artifactTable: 'evidence_matches',
       artifactRecordId: missionId,
@@ -749,6 +994,7 @@ export function generateJobMission({
 
     jobDescription: resolvedJobDescription,
     job_description: resolvedJobDescription,
+
     requirementSource,
     requirement_source: requirementSource,
     extractionResult,
@@ -756,9 +1002,15 @@ export function generateJobMission({
     extractionMode: mission.extractionMode,
     extraction_mode: mission.extractionMode,
 
+    evidenceSource: resolvedEvidenceSource,
+    evidence_source: resolvedEvidenceSource,
+    candidateEvidence,
+    candidate_evidence_library: candidateEvidence,
+
     requirements,
     jobRequirements: requirements,
     evidenceMatches,
+    evidence_matches: evidenceMatches,
     riskFactors,
     battlePlan,
     practicePlan,

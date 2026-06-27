@@ -7,6 +7,7 @@ export default function ExtractedRequirementsReviewPanel({
   setRequirements,
   onCreateMission,
   isCreating,
+  createButtonLabel = 'Create Job Mission',
 }) {
   const updateRequirement = (index, nextRequirement) => {
     setRequirements((current) =>
@@ -74,7 +75,7 @@ export default function ExtractedRequirementsReviewPanel({
             loading={isCreating}
             disabled={requirements.length === 0}
           >
-            Create Job Mission
+            {createButtonLabel}
           </Button>
         </Group>
       </Stack>

@@ -191,20 +191,60 @@ function mapRequirement(requirement, missionId, index = 0) {
 }
 
 function mapEvidenceMatch(match, missionId, index = 0) {
+  const externalRequirementId =
+    match.external_requirement_id ||
+    match.externalRequirementId ||
+    match.requirementId ||
+    match.requirement_id ||
+    `requirement_${missionId}_${index}`;
+
+  const evidenceTitle =
+    match.evidenceTitle ||
+    match.evidence_title ||
+    match.candidateEvidence ||
+    match.candidate_evidence ||
+    'Candidate evidence pending review';
+
+  const evidenceSummary =
+    match.evidenceSummary ||
+    match.evidence_summary ||
+    match.candidateEvidence ||
+    match.candidate_evidence ||
+    evidenceTitle;
+
+  const reason =
+    match.reason ||
+    match.riskReason ||
+    match.risk_reason ||
+    match.interviewRiskReason ||
+    match.interview_risk_reason ||
+    match.evidenceSummary ||
+    match.evidence_summary ||
+    '';
+
+  const tags = Array.isArray(match.tags)
+    ? match.tags
+    : Array.isArray(match.matchedKeywords)
+      ? match.matchedKeywords
+      : Array.isArray(match.matched_keywords)
+        ? match.matched_keywords
+        : [];
+
   return {
     external_evidence_id:
       match.external_evidence_id ||
+      match.externalEvidenceId ||
       match.id ||
       `evidence_${missionId}_${index}`,
+
     external_mission_id: missionId,
-    external_requirement_id:
-      match.external_requirement_id ||
-      match.requirementId ||
-      `requirement_${missionId}_${index}`,
-    candidate_evidence: match.candidateEvidence || '',
+    external_requirement_id: externalRequirementId,
+
+    // Keep this schema-safe. Do not send unsupported V2.5-only columns.
+    candidate_evidence: evidenceTitle,
     verdict: match.verdict || '',
-    reason: match.reason || '',
-    tags: match.tags ?? [],
+    reason,
+    tags,
   };
 }
 
@@ -303,8 +343,10 @@ function buildExpandedMissionInput({ missionState, candidateProfile }) {
   const requirements =
     missionState?.requirements ??
     missionState?.jobRequirements ??
+    missionState?.job_requirements ??
     mission?.requirements ??
     mission?.jobRequirements ??
+    mission?.job_requirements ??
     [];
 
   const evidenceMatches =
@@ -342,6 +384,13 @@ function buildExpandedMissionInput({ missionState, candidateProfile }) {
     mission?.weakness_memory ??
     [];
 
+  const candidateEvidence =
+    missionState?.candidateEvidence ??
+    missionState?.candidate_evidence_library ??
+    mission?.candidateEvidence ??
+    mission?.candidate_evidence_library ??
+    [];
+
   return {
     ...missionState,
     ...mission,
@@ -349,6 +398,7 @@ function buildExpandedMissionInput({ missionState, candidateProfile }) {
 
     requirements,
     jobRequirements: requirements,
+    job_requirements: requirements,
 
     evidenceMatches,
     evidence_matches: evidenceMatches,
@@ -378,6 +428,23 @@ function buildExpandedMissionInput({ missionState, candidateProfile }) {
     updatedPracticePlan: resolvedPracticePlan,
     practice_plan: resolvedPracticePlan,
     practicePlanItems: resolvedPracticePlan,
+
+    evidenceSource:
+      missionState?.evidenceSource ||
+      missionState?.evidence_source ||
+      mission?.evidenceSource ||
+      mission?.evidence_source ||
+      '',
+
+    evidence_source:
+      missionState?.evidence_source ||
+      missionState?.evidenceSource ||
+      mission?.evidence_source ||
+      mission?.evidenceSource ||
+      '',
+
+    candidateEvidence,
+    candidate_evidence_library: candidateEvidence,
   };
 }
 
@@ -487,15 +554,29 @@ function buildFallbackRiskFactorRecords(missionState) {
       requirement?.id ||
       requirement?.external_requirement_id ||
       match?.requirementId ||
+      match?.external_requirement_id ||
       `req_${index + 1}`;
 
     const title =
       requirement?.requirement ||
       requirement?.title ||
       match?.requirementTitle ||
+      match?.requirement_title ||
       `Risk factor ${index + 1}`;
 
-    const combinedText = `${title} ${match?.candidateEvidence ?? ''} ${match?.reason ?? ''}`.toLowerCase();
+    const evidenceText =
+      match?.candidateEvidence ||
+      match?.candidate_evidence ||
+      match?.evidenceTitle ||
+      match?.evidence_title ||
+      match?.evidenceSummary ||
+      match?.evidence_summary ||
+      '';
+
+    const combinedText = `${title} ${evidenceText} ${match?.reason ?? ''} ${
+      match?.riskReason ?? ''
+    } ${match?.interviewRiskReason ?? ''}`.toLowerCase();
+
     const verdict = String(match?.verdict ?? '').toLowerCase();
     const importance = String(requirement?.importance ?? '').toLowerCase();
 
@@ -506,27 +587,34 @@ function buildFallbackRiskFactorRecords(missionState) {
 
     const isMissing =
       verdict.includes('missing') ||
+      combinedText.includes('no strong') ||
       combinedText.includes('no direct') ||
-      combinedText.includes('missing');
+      combinedText.includes('missing') ||
+      combinedText.includes('gap');
 
     const isConcurrency =
       combinedText.includes('concurrency') ||
       combinedText.includes('thread') ||
-      combinedText.includes('mutex');
+      combinedText.includes('mutex') ||
+      combinedText.includes('race condition');
 
     const isCloud =
       combinedText.includes('aws') || combinedText.includes('cloud');
 
-    const severity = isDocker
-      ? 'High'
-      : isMissing
-        ? 'Medium'
-        : isConcurrency || isCloud || importance.includes('important')
-          ? 'Medium'
-          : 'Low';
+    const severity =
+      match?.riskLevel ||
+      match?.risk_level ||
+      (isDocker
+        ? 'High'
+        : isMissing
+          ? 'High'
+          : isConcurrency || isCloud || importance.includes('important')
+            ? 'Medium'
+            : 'Low');
 
     const riskScore =
-      severity === 'High' ? 82 : severity === 'Medium' ? 55 : 25;
+      Number(match?.riskScore ?? match?.risk_score) ||
+      (severity === 'High' ? 82 : severity === 'Medium' ? 55 : 25);
 
     return {
       external_risk_factor_id: `risk_${missionId}_${requirementId}`,
@@ -540,13 +628,15 @@ function buildFallbackRiskFactorRecords(missionState) {
         ? 'Candidate has strong Docker Compose project evidence but known explanation risk around service discovery, internal networking, and localhost vs service names.'
         : isMissing
           ? 'Candidate has limited direct evidence for this requirement, creating interview-readiness risk.'
-          : 'Risk factor generated from requirement importance, evidence strength, and interview-readiness analysis.',
+          : match?.riskReason ||
+            match?.interviewRiskReason ||
+            'Risk factor generated from requirement importance, evidence strength, and interview-readiness analysis.',
       tags_json: JSON.stringify(
         isDocker
           ? ['docker_compose', 'service_discovery', 'container_networking']
           : match?.tags ?? []
       ),
-      source: 'mission_analysis',
+      source: 'candidate_evidence_matching',
       created_by_workflow:
         missionState?.mission?.status === 'practice_plan_updated'
           ? 'evaluate_mock_answer'
@@ -572,37 +662,66 @@ function buildFallbackBattlePlanItemRecords(missionState) {
       requirement?.id ||
       requirement?.external_requirement_id ||
       match?.requirementId ||
+      match?.external_requirement_id ||
       `req_${index + 1}`;
 
     const requirementText =
-      requirement?.requirement || requirement?.title || `Requirement ${index + 1}`;
+      requirement?.requirement ||
+      requirement?.title ||
+      match?.requirementTitle ||
+      match?.requirement_title ||
+      `Requirement ${index + 1}`;
 
-    const combinedText = `${requirementText} ${match?.candidateEvidence ?? ''}`.toLowerCase();
+    const evidenceText =
+      match?.candidateEvidence ||
+      match?.candidate_evidence ||
+      match?.evidenceTitle ||
+      match?.evidence_title ||
+      match?.evidenceSummary ||
+      match?.evidence_summary ||
+      '';
+
+    const combinedText = `${requirementText} ${evidenceText}`.toLowerCase();
 
     const isDocker =
       combinedText.includes('docker') ||
       combinedText.includes('compose') ||
       combinedText.includes('container');
 
+    const isCloud =
+      combinedText.includes('aws') || combinedText.includes('cloud');
+
+    const isMissing = String(match?.verdict || '').toLowerCase() === 'missing';
+
     const title = isDocker
       ? 'Prepare Docker Compose networking explanation'
-      : `Prepare explanation for ${requirementText}`;
+      : isMissing || isCloud
+        ? `Build or prepare evidence for ${requirementText}`
+        : `Prepare explanation for ${requirementText}`;
 
     const description = isDocker
       ? 'Practice explaining service discovery, internal Docker networking, and localhost vs service names.'
-      : `Prepare a clear project-based explanation for: ${requirementText}`;
+      : isMissing || isCloud
+        ? `Prepare a clear explanation or future project evidence for: ${requirementText}`
+        : `Prepare a clear project-based explanation for: ${requirementText}`;
 
     return {
       external_battle_plan_item_id: `battle_${missionId}_${requirementId}`,
       external_mission_id: missionId,
       external_requirement_id: requirementId,
-      priority: isDocker || index === 0 ? 'High' : 'Medium',
+      priority: isDocker || isMissing || index === 0 ? 'High' : 'Medium',
       title,
       description,
       action_type: 'practice',
       status: 'open',
       due_order: index + 1,
-      tags_json: JSON.stringify(isDocker ? ['docker_compose', 'networking'] : []),
+      tags_json: JSON.stringify(
+        isDocker
+          ? ['docker_compose', 'networking']
+          : isCloud
+            ? ['cloud', 'aws']
+            : match?.tags ?? []
+      ),
       created_by_workflow: 'generate_job_mission',
     };
   });

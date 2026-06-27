@@ -1,4 +1,13 @@
-import { Badge, Card, Table, Text, Title } from '@mantine/core';
+import {
+  Badge,
+  Card,
+  Group,
+  Stack,
+  Table,
+  Text,
+  Title,
+  Tooltip,
+} from '@mantine/core';
 
 function getRequirementId(requirement) {
   return (
@@ -43,25 +52,42 @@ function getRequirementLabel(requirement, match) {
     requirement?.requirement ||
     requirement?.title ||
     requirement?.name ||
-    requirement?.description ||
     match?.requirement ||
     match?.jobRequirement ||
     match?.job_requirement ||
     match?.requirementTitle ||
     match?.requirement_title ||
+    requirement?.description ||
     'Requirement pending review'
   );
 }
 
-function getCandidateEvidence(match) {
+function getRequirementDescription(requirement) {
   return (
-    match?.candidateEvidence ||
-    match?.candidate_evidence ||
-    match?.evidenceSummary ||
-    match?.evidence_summary ||
+    requirement?.description ||
+    requirement?.sourceText ||
+    requirement?.source_text ||
+    ''
+  );
+}
+
+function getCandidateEvidenceTitle(match) {
+  return (
     match?.evidenceTitle ||
     match?.evidence_title ||
+    match?.candidateEvidence ||
+    match?.candidate_evidence ||
     'Evidence pending review'
+  );
+}
+
+function getCandidateEvidenceSummary(match) {
+  return (
+    match?.evidenceSummary ||
+    match?.evidence_summary ||
+    match?.candidateEvidence ||
+    match?.candidate_evidence ||
+    ''
   );
 }
 
@@ -75,23 +101,69 @@ function getVerdictColor(verdict) {
   return 'red';
 }
 
+function getSourceLabel(match) {
+  const source = match?.source || '';
+
+  if (source === 'candidate_evidence_matching') {
+    return 'Candidate Evidence Matching';
+  }
+
+  if (source === 'keyword_placeholder') {
+    return 'Keyword Placeholder';
+  }
+
+  if (source === 'seeded_demo') {
+    return 'Seeded Demo';
+  }
+
+  return source || 'Evidence Review';
+}
+
+function getConfidence(match) {
+  const confidence = Number(match?.confidence);
+
+  if (!Number.isFinite(confidence)) {
+    return null;
+  }
+
+  return Math.round(confidence * 100);
+}
+
+function getMatchedKeywords(match) {
+  const keywords = match?.matchedKeywords || match?.matched_keywords || [];
+  return Array.isArray(keywords) ? keywords : [];
+}
+
+function getRiskLabel(match) {
+  return match?.riskLevel || match?.risk_level || null;
+}
+
 export default function EvidenceFitTable({
   requirements = [],
   evidenceMatches = [],
 }) {
   return (
     <Card withBorder radius="md" p="lg">
-      <Title order={4} mb="md">
-        Evidence Fit Table
-      </Title>
+      <Group justify="space-between" align="flex-start" mb="md">
+        <div>
+          <Title order={4}>Evidence Fit Table</Title>
+          <Text size="sm" c="dimmed" mt={4}>
+            V2.5 matches each job requirement against the candidate evidence library.
+          </Text>
+        </div>
 
-      <Table striped withTableBorder>
+        <Badge variant="light" color="blue">
+          Candidate Evidence Matching
+        </Badge>
+      </Group>
+
+      <Table striped withTableBorder verticalSpacing="md">
         <Table.Thead>
           <Table.Tr>
             <Table.Th>Job Requirement</Table.Th>
             <Table.Th>Importance</Table.Th>
             <Table.Th>Candidate Evidence</Table.Th>
-            <Table.Th>Verdict</Table.Th>
+            <Table.Th>Fit</Table.Th>
           </Table.Tr>
         </Table.Thead>
 
@@ -99,29 +171,85 @@ export default function EvidenceFitTable({
           {requirements.map((requirement, index) => {
             const match = findEvidenceMatch(requirement, evidenceMatches);
             const verdict = getVerdict(match);
+            const confidence = getConfidence(match);
+            const matchedKeywords = getMatchedKeywords(match);
+            const riskLabel = getRiskLabel(match);
 
             return (
               <Table.Tr key={getExternalRequirementId(requirement) || index}>
                 <Table.Td>
-                  <Text fw={500}>
-                    {getRequirementLabel(requirement, match)}
-                  </Text>
-
-                  {requirement?.category ? (
-                    <Text size="xs" c="dimmed">
-                      {requirement.category}
+                  <Stack gap={4}>
+                    <Text fw={600}>
+                      {getRequirementLabel(requirement, match)}
                     </Text>
-                  ) : null}
+
+                    {requirement?.category ? (
+                      <Text size="xs" c="dimmed">
+                        {requirement.category}
+                      </Text>
+                    ) : null}
+
+                    {getRequirementDescription(requirement) ? (
+                      <Text size="xs" c="dimmed" lineClamp={2}>
+                        {getRequirementDescription(requirement)}
+                      </Text>
+                    ) : null}
+                  </Stack>
                 </Table.Td>
 
                 <Table.Td>
-                  {requirement?.importance || 'Important'}
+                  <Badge variant="light">
+                    {requirement?.importance || 'Important'}
+                  </Badge>
                 </Table.Td>
 
                 <Table.Td>
-                  <Text size="sm">
-                    {getCandidateEvidence(match)}
-                  </Text>
+                  <Stack gap={5}>
+                    <Text size="sm" fw={500}>
+                      {getCandidateEvidenceTitle(match)}
+                    </Text>
+
+                    {getCandidateEvidenceSummary(match) ? (
+                      <Text size="xs" c="dimmed" lineClamp={2}>
+                        {getCandidateEvidenceSummary(match)}
+                      </Text>
+                    ) : null}
+
+                    <Group gap="xs">
+                      <Badge size="xs" variant="outline">
+                        {getSourceLabel(match)}
+                      </Badge>
+
+                      {confidence !== null ? (
+                        <Badge size="xs" variant="outline" color="blue">
+                          {confidence}% confidence
+                        </Badge>
+                      ) : null}
+
+                      {riskLabel ? (
+                        <Badge size="xs" variant="outline" color="orange">
+                          {riskLabel} risk
+                        </Badge>
+                      ) : null}
+                    </Group>
+
+                    {matchedKeywords.length > 0 ? (
+                      <Tooltip label={matchedKeywords.join(', ')}>
+                        <Group gap={4}>
+                          {matchedKeywords.slice(0, 4).map((keyword) => (
+                            <Badge key={keyword} size="xs" variant="light">
+                              {keyword}
+                            </Badge>
+                          ))}
+                          {matchedKeywords.length > 4 ? (
+                            <Text size="xs" c="dimmed">
+                              +{matchedKeywords.length - 4}
+                            </Text>
+                          ) : null}
+                        </Group>
+                      </Tooltip>
+                    ) : null}
+                  </Stack>
                 </Table.Td>
 
                 <Table.Td>

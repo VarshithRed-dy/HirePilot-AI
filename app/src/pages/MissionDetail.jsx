@@ -24,6 +24,42 @@ import {
 } from '../storage/missionHistoryStore';
 import { evaluateMockAnswer } from '../workflows/evaluateMockAnswer';
 
+function getRequirementSourceLabel(missionState) {
+  const source =
+    missionState?.requirementSource ||
+    missionState?.requirement_source ||
+    missionState?.mission?.requirementSource ||
+    missionState?.mission?.requirement_source;
+
+  if (source === 'live_job_description') {
+    return 'Live Job Description';
+  }
+
+  return 'Seeded Demo';
+}
+
+function getEvidenceSourceLabel(missionState) {
+  const source =
+    missionState?.evidenceSource ||
+    missionState?.evidence_source ||
+    missionState?.mission?.evidenceSource ||
+    missionState?.mission?.evidence_source;
+
+  if (source === 'candidate_evidence_matching') {
+    return 'Candidate Evidence Matching';
+  }
+
+  if (source === 'keyword_placeholder') {
+    return 'Keyword Placeholder';
+  }
+
+  if (source === 'seeded_demo') {
+    return 'Seeded Demo';
+  }
+
+  return source || 'Evidence Review';
+}
+
 function getExternalMissionId(missionState) {
   return (
     missionState?.mission?.external_mission_id ||
@@ -176,7 +212,7 @@ export default function MissionDetail() {
     try {
       const result = await syncMissionToLemma({
         missionState,
-        candidateProfile,
+        candidateProfile: missionState.candidateProfile || candidateProfile,
       });
 
       const syncedAt = result?.syncedAt || new Date().toISOString();
@@ -302,12 +338,22 @@ export default function MissionDetail() {
 
       <MissionSummary mission={missionState.mission} />
 
-      <Text size="sm" c="dimmed">
-        Requirement Source:{' '}
-        {missionState?.requirementSource === 'live_job_description'
-          ? 'Live Job Description'
-          : 'Seeded Demo'}
-      </Text>
+      <Alert color="blue" variant="light" title="Mission Inputs">
+        <Text size="sm">
+          Requirement Source: {getRequirementSourceLabel(missionState)}
+        </Text>
+
+        <Text size="sm">
+          Evidence Source: {getEvidenceSourceLabel(missionState)}
+        </Text>
+
+        {missionState?.extractionMode || missionState?.extraction_mode ? (
+          <Text size="xs" c="dimmed" mt={4}>
+            Extraction Mode:{' '}
+            {missionState.extractionMode || missionState.extraction_mode}
+          </Text>
+        ) : null}
+      </Alert>
 
       <ScoreExplanation />
 
