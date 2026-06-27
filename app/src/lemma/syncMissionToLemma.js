@@ -1,6 +1,7 @@
 import { buildExpandedMissionRecords } from './buildExpandedMissionRecords';
 import { getInitializedLemmaClient } from './client';
 import { upsertRecord } from './recordSync';
+import { saveMissionToHistory } from '../storage/missionHistoryStore';
 
 export const SYNC_KEYS = {
   candidate_profiles: 'external_profile_id',
@@ -97,10 +98,16 @@ function mapMission(missionState) {
   const mission = missionState.mission;
 
   return {
-    external_mission_id: mission.id,
-    candidate_profile_external_id: mission.candidateProfileId,
-    company_name: mission.companyName,
-    role_title: mission.roleTitle,
+    external_mission_id:
+      mission.external_mission_id ||
+      mission.externalMissionId ||
+      mission.id,
+    candidate_profile_external_id:
+      mission.external_profile_id ||
+      mission.candidateProfileId ||
+      missionState.external_profile_id,
+    company_name: mission.companyName || mission.company || missionState.companyName,
+    role_title: mission.roleTitle || mission.role || missionState.roleTitle,
     company_context: mission.companyContext,
     job_description: mission.jobDescription,
     mission_status: mission.status,
@@ -119,23 +126,31 @@ function mapMission(missionState) {
 function mapRequirement(requirement, missionId, index = 0) {
   return {
     external_requirement_id:
-      requirement.id ?? `requirement_${missionId}_${index}`,
+      requirement.external_requirement_id ||
+      requirement.id ||
+      `requirement_${missionId}_${index}`,
     external_mission_id: missionId,
-    requirement: requirement.requirement,
-    importance: requirement.importance,
-    category: requirement.category,
+    requirement: requirement.requirement || requirement.title || '',
+    importance: requirement.importance || '',
+    category: requirement.category || '',
     source_text: requirement.sourceText ?? '',
   };
 }
 
 function mapEvidenceMatch(match, missionId, index = 0) {
   return {
-    external_evidence_id: match.id ?? `evidence_${missionId}_${index}`,
+    external_evidence_id:
+      match.external_evidence_id ||
+      match.id ||
+      `evidence_${missionId}_${index}`,
     external_mission_id: missionId,
-    external_requirement_id: match.requirementId,
-    candidate_evidence: match.candidateEvidence,
-    verdict: match.verdict,
-    reason: match.reason,
+    external_requirement_id:
+      match.external_requirement_id ||
+      match.requirementId ||
+      `requirement_${missionId}_${index}`,
+    candidate_evidence: match.candidateEvidence || '',
+    verdict: match.verdict || '',
+    reason: match.reason || '',
     tags: match.tags ?? [],
   };
 }
@@ -143,7 +158,9 @@ function mapEvidenceMatch(match, missionId, index = 0) {
 function mapMockAnswer(mockAnswer, feedback, missionId, index = 0) {
   return {
     external_mock_answer_id:
-      mockAnswer.id ?? `mock_answer_${missionId}_${index}`,
+      mockAnswer.external_mock_answer_id ||
+      mockAnswer.id ||
+      `mock_answer_${missionId}_${index}`,
     external_mission_id: missionId,
     question: mockAnswer.question,
     answer_text: mockAnswer.answerText,
@@ -166,7 +183,9 @@ function mapWorkflowEvent(event, missionId, index = 0) {
 
   return {
     external_event_id:
-      event.id ?? `event_${missionId}_${workflowName}_${stepName}_${index}`,
+      event.external_event_id ||
+      event.id ||
+      `event_${missionId}_${workflowName}_${stepName}_${index}`,
     external_mission_id: missionId,
     workflow_name: workflowName,
     step_name: stepName,
@@ -177,7 +196,6 @@ function mapWorkflowEvent(event, missionId, index = 0) {
     artifact_record_id: event.artifactRecordId ?? '',
   };
 }
-
 
 function buildExpandedMissionInput({ missionState, candidateProfile }) {
   const mission = missionState?.mission ?? {};
@@ -229,52 +247,64 @@ function buildExpandedMissionInput({ missionState, candidateProfile }) {
       ? practicePlan
       : fallbackPracticePlan;
 
+  const requirements =
+    missionState?.requirements ??
+    missionState?.jobRequirements ??
+    mission?.requirements ??
+    mission?.jobRequirements ??
+    [];
+
+  const evidenceMatches =
+    missionState?.evidenceMatches ??
+    missionState?.evidence_matches ??
+    mission?.evidenceMatches ??
+    mission?.evidence_matches ??
+    [];
+
+  const mockAnswers =
+    missionState?.mockAnswers ??
+    missionState?.mock_answers ??
+    mission?.mockAnswers ??
+    mission?.mock_answers ??
+    [];
+
+  const workflowEvents =
+    missionState?.workflowEvents ??
+    missionState?.workflow_events ??
+    mission?.workflowEvents ??
+    mission?.workflow_events ??
+    [];
+
+  const battlePlan =
+    missionState?.battlePlan ??
+    missionState?.battle_plan ??
+    mission?.battlePlan ??
+    mission?.battle_plan ??
+    [];
+
+  const weaknessMemory =
+    missionState?.weaknessMemory ??
+    missionState?.weakness_memory ??
+    mission?.weaknessMemory ??
+    mission?.weakness_memory ??
+    [];
+
   return {
     ...missionState,
     ...mission,
     candidateProfile,
 
-    requirements:
-      missionState?.requirements ??
-      missionState?.jobRequirements ??
-      mission?.requirements ??
-      mission?.jobRequirements ??
-      [],
+    requirements,
+    jobRequirements: requirements,
 
-    jobRequirements:
-      missionState?.requirements ??
-      missionState?.jobRequirements ??
-      mission?.requirements ??
-      mission?.jobRequirements ??
-      [],
+    evidenceMatches,
+    evidence_matches: evidenceMatches,
 
-    evidenceMatches:
-      missionState?.evidenceMatches ??
-      missionState?.evidence_matches ??
-      mission?.evidenceMatches ??
-      mission?.evidence_matches ??
-      [],
+    mockAnswers,
+    mock_answers: mockAnswers,
 
-    evidence_matches:
-      missionState?.evidenceMatches ??
-      missionState?.evidence_matches ??
-      mission?.evidenceMatches ??
-      mission?.evidence_matches ??
-      [],
-
-    mockAnswers:
-      missionState?.mockAnswers ??
-      missionState?.mock_answers ??
-      mission?.mockAnswers ??
-      mission?.mock_answers ??
-      [],
-
-    workflowEvents:
-      missionState?.workflowEvents ??
-      missionState?.workflow_events ??
-      mission?.workflowEvents ??
-      mission?.workflow_events ??
-      [],
+    workflowEvents,
+    workflow_events: workflowEvents,
 
     riskFactors,
     risk_factors: riskFactors,
@@ -285,33 +315,11 @@ function buildExpandedMissionInput({ missionState, candidateProfile }) {
     readinessRisks: riskFactors,
     readiness_risks: riskFactors,
 
-    battlePlan:
-      missionState?.battlePlan ??
-      missionState?.battle_plan ??
-      mission?.battlePlan ??
-      mission?.battle_plan ??
-      [],
+    battlePlan,
+    battle_plan: battlePlan,
 
-    battle_plan:
-      missionState?.battlePlan ??
-      missionState?.battle_plan ??
-      mission?.battlePlan ??
-      mission?.battle_plan ??
-      [],
-
-    weaknessMemory:
-      missionState?.weaknessMemory ??
-      missionState?.weakness_memory ??
-      mission?.weaknessMemory ??
-      mission?.weakness_memory ??
-      [],
-
-    weakness_memory:
-      missionState?.weaknessMemory ??
-      missionState?.weakness_memory ??
-      mission?.weaknessMemory ??
-      mission?.weakness_memory ??
-      [],
+    weaknessMemory,
+    weakness_memory: weaknessMemory,
 
     practicePlan: resolvedPracticePlan,
     updatedPracticePlan: resolvedPracticePlan,
@@ -324,17 +332,14 @@ function isLocalhostBrowserAgainstLemmaCloud() {
   const apiUrl = import.meta.env.VITE_LEMMA_API_URL;
   const hostname = window.location.hostname;
 
-  const isLocalBrowser =
-    hostname === 'localhost' ||
-    hostname === '127.0.0.1';
-
+  const isLocalBrowser = hostname === 'localhost' || hostname === '127.0.0.1';
   const isLemmaCloud = apiUrl?.includes('api.lemma.work');
 
   return isLocalBrowser && isLemmaCloud;
 }
 
 function logLemmaRecordsApi(client) {
-  // Keep this available for future SDK debugging, but do not log by default.
+  // Keep available for future SDK debugging, but do not log by default.
   // console.log('Lemma records object:', client.records);
   // console.log('Lemma records API keys:', Object.keys(client.records ?? {}));
   // console.log('Lemma records.bulk type:', typeof client.records?.bulk);
@@ -410,8 +415,13 @@ async function syncTableRecords({
     );
   }
 }
+
 function buildFallbackRiskFactorRecords(missionState) {
-  const missionId = missionState?.mission?.id;
+  const missionId =
+    missionState?.mission?.external_mission_id ||
+    missionState?.mission?.id ||
+    missionState?.external_mission_id;
+
   const requirements = missionState?.requirements ?? [];
   const evidenceMatches = missionState?.evidenceMatches ?? [];
 
@@ -450,8 +460,7 @@ function buildFallbackRiskFactorRecords(missionState) {
       combinedText.includes('mutex');
 
     const isCloud =
-      combinedText.includes('aws') ||
-      combinedText.includes('cloud');
+      combinedText.includes('aws') || combinedText.includes('cloud');
 
     const severity = isDocker
       ? 'High'
@@ -462,11 +471,7 @@ function buildFallbackRiskFactorRecords(missionState) {
           : 'Low';
 
     const riskScore =
-      severity === 'High'
-        ? 82
-        : severity === 'Medium'
-          ? 55
-          : 25;
+      severity === 'High' ? 82 : severity === 'Medium' ? 55 : 25;
 
     return {
       external_risk_factor_id: `risk_${missionId}_${requirementId}`,
@@ -497,7 +502,11 @@ function buildFallbackRiskFactorRecords(missionState) {
 }
 
 function buildFallbackBattlePlanItemRecords(missionState) {
-  const missionId = missionState?.mission?.id;
+  const missionId =
+    missionState?.mission?.external_mission_id ||
+    missionState?.mission?.id ||
+    missionState?.external_mission_id;
+
   const requirements = missionState?.requirements ?? [];
   const evidenceMatches = missionState?.evidenceMatches ?? [];
 
@@ -511,9 +520,7 @@ function buildFallbackBattlePlanItemRecords(missionState) {
       `req_${index + 1}`;
 
     const requirementText =
-      requirement?.requirement ||
-      requirement?.title ||
-      `Requirement ${index + 1}`;
+      requirement?.requirement || requirement?.title || `Requirement ${index + 1}`;
 
     const combinedText = `${requirementText} ${match?.candidateEvidence ?? ''}`.toLowerCase();
 
@@ -546,6 +553,40 @@ function buildFallbackBattlePlanItemRecords(missionState) {
   });
 }
 
+function buildSyncedMissionState({ missionState, summary }) {
+  const syncedAt = summary.syncedAt || new Date().toISOString();
+
+  return {
+    ...missionState,
+    sync_status: summary.ok === false ? 'sync_failed' : 'synced',
+    lastSyncedAt: syncedAt,
+    last_synced_at: syncedAt,
+    lastSyncSummary: {
+      ok: summary.ok,
+      mode: summary.mode,
+      created: summary.created,
+      updated: summary.updated,
+      skipped: summary.skipped,
+      tableCounts: summary.tableCounts,
+    },
+    last_sync_summary: {
+      ok: summary.ok,
+      mode: summary.mode,
+      created: summary.created,
+      updated: summary.updated,
+      skipped: summary.skipped,
+      tableCounts: summary.tableCounts,
+    },
+    mission: {
+      ...missionState.mission,
+      sync_status: summary.ok === false ? 'sync_failed' : 'synced',
+      lastSyncedAt: syncedAt,
+      last_synced_at: syncedAt,
+      updatedAt: missionState.mission?.updatedAt || syncedAt,
+    },
+  };
+}
+
 export async function syncMissionToLemma({ missionState, candidateProfile }) {
   if (isLocalhostBrowserAgainstLemmaCloud()) {
     throw new Error(
@@ -564,7 +605,10 @@ export async function syncMissionToLemma({ missionState, candidateProfile }) {
   const client = await getInitializedLemmaClient();
   logLemmaRecordsApi(client);
 
-  const missionId = missionState.mission.id;
+  const missionId =
+    missionState.mission.external_mission_id ||
+    missionState.mission.externalMissionId ||
+    missionState.mission.id;
 
   const summary = {
     ok: true,
@@ -598,38 +642,30 @@ export async function syncMissionToLemma({ missionState, candidateProfile }) {
     (event, index) => mapWorkflowEvent(event, missionId, index)
   );
 
-  const expandedMissionInput = buildExpandedMissionInput(
+  const expandedMissionInput = buildExpandedMissionInput({
     missionState,
-    candidateProfile
-  );
+    candidateProfile,
+  });
 
   const expandedRecords = buildExpandedMissionRecords(expandedMissionInput);
 
   const resolvedExpandedRecords = {
     ...expandedRecords,
-  
+
     risk_factors:
       expandedRecords.risk_factors?.length > 0
         ? expandedRecords.risk_factors
         : buildFallbackRiskFactorRecords(missionState),
-  
+
     battle_plan_items:
       expandedRecords.battle_plan_items?.length > 0
         ? expandedRecords.battle_plan_items
         : buildFallbackBattlePlanItemRecords(missionState),
-  
+
     weakness_memory: expandedRecords.weakness_memory ?? [],
     practice_plan_items: expandedRecords.practice_plan_items ?? [],
     mission_snapshots: expandedRecords.mission_snapshots ?? [],
   };
-
-  // console.log('V2.2 expanded record counts:', {
-  //   risk_factors: resolvedExpandedRecords.risk_factors?.length ?? 0,
-  //   battle_plan_items: resolvedExpandedRecords.battle_plan_items?.length ?? 0,
-  //   weakness_memory: resolvedExpandedRecords.weakness_memory?.length ?? 0,
-  //   practice_plan_items: resolvedExpandedRecords.practice_plan_items?.length ?? 0,
-  //   mission_snapshots: resolvedExpandedRecords.mission_snapshots?.length ?? 0,
-  // });
 
   const recordsByTable = {
     candidate_profiles: [candidateProfilePayload],
@@ -657,7 +693,7 @@ export async function syncMissionToLemma({ missionState, candidateProfile }) {
     });
   }
 
-  return {
+  const result = {
     ...summary,
     expandedTables: [
       'risk_factors',
@@ -668,4 +704,8 @@ export async function syncMissionToLemma({ missionState, candidateProfile }) {
     ],
     deferredTables: Array.from(DEFERRED_TABLES),
   };
+
+  saveMissionToHistory(buildSyncedMissionState({ missionState, summary: result }));
+
+  return result;
 }

@@ -5,6 +5,7 @@ import {
   getNextAction,
   getRiskLevel,
 } from '../core/scoring';
+
 import {
   initialPracticePlan,
   initialWeaknessMemory,
@@ -12,15 +13,22 @@ import {
   seededRequirements,
 } from '../demo/seededMission';
 
+import { saveMissionToHistory } from '../storage/missionHistoryStore';
+
 function createId(prefix) {
-  if (crypto?.randomUUID) {
-    return `${prefix}_${crypto.randomUUID()}`;
+  if (globalThis.crypto?.randomUUID) {
+    return `${prefix}_${globalThis.crypto.randomUUID()}`;
   }
 
   return `${prefix}_${Date.now()}`;
 }
 
-function createWorkflowEvent({ step, summary, artifactTable = null, artifactRecordId = null }) {
+function createWorkflowEvent({
+  step,
+  summary,
+  artifactTable = null,
+  artifactRecordId = null,
+}) {
   return {
     id: createId('event'),
     workflowName: 'generate_job_mission',
@@ -116,8 +124,35 @@ function buildBattlePlan() {
   ];
 }
 
+function buildHistoryPayload({ missionState, mission, timestamp }) {
+  return {
+    ...missionState,
+
+    // Root-level dashboard fields for V2.3 mission history.
+    id: mission.external_mission_id || mission.id,
+    external_mission_id: mission.external_mission_id || mission.id,
+    external_profile_id: mission.external_profile_id,
+    roleTitle: mission.roleTitle,
+    company: mission.companyName,
+    companyName: mission.companyName,
+    status: mission.status,
+    decision: mission.decision,
+    evidenceFitScore: mission.evidenceFitScore,
+    interviewRiskScore: mission.riskScore,
+    riskScore: mission.riskScore,
+    riskLevel: mission.riskLevel,
+    nextAction: mission.nextAction,
+    sync_status: 'not_synced',
+    last_updated_at: timestamp,
+    updatedAt: timestamp,
+    lastSyncedAt: null,
+    lastSyncSummary: null,
+  };
+}
+
 export function generateJobMission({ candidateProfile, job }) {
   const missionId = createId('mission');
+  const timestamp = new Date().toISOString();
 
   const requirements = seededRequirements;
   const evidenceMatches = seededEvidenceMatches;
@@ -129,7 +164,9 @@ export function generateJobMission({ candidateProfile, job }) {
 
   const mission = {
     id: missionId,
+    external_mission_id: missionId,
     candidateProfileId: candidateProfile.id,
+    external_profile_id: candidateProfile.id,
     companyName: job.companyName,
     roleTitle: job.roleTitle,
     companyContext: job.companyContext,
@@ -140,8 +177,8 @@ export function generateJobMission({ candidateProfile, job }) {
     decision: getDecisionFromEvidenceFit(evidenceFitScore),
     riskLevel: getRiskLevel(riskScore),
     nextAction: getNextAction({ evidenceFitScore, riskScore }),
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
+    createdAt: timestamp,
+    updatedAt: timestamp,
   };
 
   const riskFactors = buildRiskFactors({
@@ -196,7 +233,7 @@ export function generateJobMission({ candidateProfile, job }) {
     }),
   ];
 
-  return {
+  const missionState = {
     mission,
     requirements,
     evidenceMatches,
@@ -208,4 +245,14 @@ export function generateJobMission({ candidateProfile, job }) {
     feedback: null,
     workflowEvents,
   };
+
+  saveMissionToHistory(
+    buildHistoryPayload({
+      missionState,
+      mission,
+      timestamp,
+    })
+  );
+
+  return missionState;
 }

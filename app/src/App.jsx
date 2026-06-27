@@ -15,6 +15,11 @@ export default function App() {
           <Route path="/profile" element={<Profile />} />
           <Route path="/missions/new" element={<CreateMission />} />
           <Route path="/missions/:missionId" element={<MissionDetail />} />
+
+          {/* Backward-compatible route for older MVP links */}
+          <Route path="/mission" element={<MissionDetail />} />
+
+          <Route path="*" element={<Navigate to="/dashboard" replace />} />
         </Route>
       </Routes>
     </BrowserRouter>

@@ -1,6 +1,6 @@
 import { Alert, Button, Group, Stack, Text } from '@mantine/core';
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 
 import EvidenceFitTable from '../components/EvidenceFitTable';
 import EvidenceRiskContrast from '../components/EvidenceRiskContrast';
@@ -18,13 +18,106 @@ import { candidateProfile } from '../demo/candidateProfile';
 import { syncMissionToLemma } from '../lemma/syncMissionToLemma';
 import { clearState, loadState, saveState } from '../storage/localStore';
 import { DEMO_MISSION_STORAGE_KEY } from '../storage/storageKeys';
+import {
+  getMissionById,
+  saveMissionToHistory,
+} from '../storage/missionHistoryStore';
 import { evaluateMockAnswer } from '../workflows/evaluateMockAnswer';
 
+function getExternalMissionId(missionState) {
+  return (
+    missionState?.mission?.external_mission_id ||
+    missionState?.mission?.externalMissionId ||
+    missionState?.mission?.id ||
+    missionState?.external_mission_id ||
+    missionState?.externalMissionId ||
+    missionState?.id
+  );
+}
+
+function buildSyncedMissionState({ missionState, result, syncedAt }) {
+  const syncStatus = result?.ok === false ? 'sync_failed' : 'synced';
+
+  return {
+    ...missionState,
+    sync_status: syncStatus,
+    lastSyncedAt: syncedAt,
+    last_synced_at: syncedAt,
+    lastSyncSummary: {
+      ok: result?.ok !== false,
+      mode: result?.mode || 'upsert',
+      created: result?.created ?? 0,
+      updated: result?.updated ?? 0,
+      skipped: result?.skipped ?? 0,
+      tableCounts: result?.tableCounts ?? {},
+    },
+    last_sync_summary: {
+      ok: result?.ok !== false,
+      mode: result?.mode || 'upsert',
+      created: result?.created ?? 0,
+      updated: result?.updated ?? 0,
+      skipped: result?.skipped ?? 0,
+      tableCounts: result?.tableCounts ?? {},
+    },
+    mission: {
+      ...missionState.mission,
+      sync_status: syncStatus,
+      lastSyncedAt: syncedAt,
+      last_synced_at: syncedAt,
+      updatedAt: missionState.mission?.updatedAt || syncedAt,
+    },
+  };
+}
+
+function buildFailedSyncMissionState({ missionState, errorMessage }) {
+  const failedAt = new Date().toISOString();
+
+  return {
+    ...missionState,
+    sync_status: 'sync_failed',
+    lastSyncError: errorMessage,
+    last_sync_error: errorMessage,
+    lastSyncSummary: {
+      ok: false,
+      mode: 'upsert',
+      created: 0,
+      updated: 0,
+      skipped: 0,
+    },
+    last_sync_summary: {
+      ok: false,
+      mode: 'upsert',
+      created: 0,
+      updated: 0,
+      skipped: 0,
+    },
+    updatedAt: failedAt,
+    mission: {
+      ...missionState.mission,
+      sync_status: 'sync_failed',
+      updatedAt: missionState.mission?.updatedAt || failedAt,
+    },
+  };
+}
+
+function loadInitialMissionState(missionId) {
+  if (missionId) {
+    const missionFromHistory = getMissionById(missionId);
+
+    if (missionFromHistory) {
+      return missionFromHistory;
+    }
+  }
+
+  return loadState(DEMO_MISSION_STORAGE_KEY, null);
+}
+
 export default function MissionDetail() {
+  const { missionId } = useParams();
   const lemmaSyncInFlightRef = useRef(false);
 
   const [missionState, setMissionState] = useState(() =>
-    loadState(DEMO_MISSION_STORAGE_KEY, null)
+    loadInitialMissionState(missionId)
   );
 
   const [lemmaSyncLoading, setLemmaSyncLoading] = useState(false);
@@ -32,16 +125,38 @@ export default function MissionDetail() {
   const [lemmaSyncError, setLemmaSyncError] = useState(null);
 
   useEffect(() => {
+    if (!missionId) {
+      return;
+    }
+
+    const missionFromHistory = getMissionById(missionId);
+
+    if (missionFromHistory) {
+      setMissionState(missionFromHistory);
+      setLemmaSyncResult(null);
+      setLemmaSyncError(null);
+    }
+  }, [missionId]);
+
+  useEffect(() => {
     if (missionState) {
       saveState(DEMO_MISSION_STORAGE_KEY, missionState);
+      saveMissionToHistory(missionState);
     }
   }, [missionState]);
 
   function handleSubmitMockAnswer(answerText) {
+    if (!missionState) {
+      return;
+    }
+
     const updatedMissionState = evaluateMockAnswer({
       missionState,
       answerText,
     });
+
+    saveState(DEMO_MISSION_STORAGE_KEY, updatedMissionState);
+    saveMissionToHistory(updatedMissionState);
 
     setMissionState(updatedMissionState);
     setLemmaSyncResult(null);
@@ -49,7 +164,7 @@ export default function MissionDetail() {
   }
 
   async function handleSyncToLemma() {
-    if (lemmaSyncInFlightRef.current) {
+    if (!missionState || lemmaSyncInFlightRef.current) {
       return;
     }
 
@@ -64,24 +179,32 @@ export default function MissionDetail() {
         candidateProfile,
       });
 
-      // console.log('Lemma sync summary:', result);
+      const syncedAt = result?.syncedAt || new Date().toISOString();
 
-      // console.table(
-      //   result.records
-      //     .filter((record) => record.action === 'created')
-      //     .map((record) => ({
-      //       tableName: record.tableName,
-      //       externalIdField: record.externalIdField,
-      //       externalId: record.externalId,
-      //       recordId: record.recordId,
-      //       reason: record.reason,
-      //     }))
-      // );
+      const syncedMissionState = buildSyncedMissionState({
+        missionState,
+        result,
+        syncedAt,
+      });
 
+      saveState(DEMO_MISSION_STORAGE_KEY, syncedMissionState);
+      saveMissionToHistory(syncedMissionState);
+
+      setMissionState(syncedMissionState);
       setLemmaSyncResult(result);
     } catch (error) {
       console.error('Lemma sync failed:', error);
-      setLemmaSyncError(error.message ?? 'Lemma sync failed.');
+
+      const errorMessage = error?.message ?? 'Lemma sync failed.';
+      const failedMissionState = buildFailedSyncMissionState({
+        missionState,
+        errorMessage,
+      });
+
+      saveMissionToHistory(failedMissionState);
+
+      setMissionState(failedMissionState);
+      setLemmaSyncError(errorMessage);
     } finally {
       lemmaSyncInFlightRef.current = false;
       setLemmaSyncLoading(false);
@@ -107,12 +230,17 @@ export default function MissionDetail() {
           <Button component={Link} to="/missions/new">
             Create Job Mission
           </Button>
+
+          <Button component={Link} to="/dashboard" variant="light">
+            Back to Dashboard
+          </Button>
         </Group>
       </Alert>
     );
   }
 
-  const hasSubmittedMockAnswer = missionState.mockAnswers.length > 0;
+  const hasSubmittedMockAnswer = missionState.mockAnswers?.length > 0;
+  const currentMissionId = getExternalMissionId(missionState);
 
   return (
     <Stack gap="lg">
@@ -125,6 +253,10 @@ export default function MissionDetail() {
           >
             Test Lemma Sync Path
           </Button>
+
+          <Button component={Link} to="/dashboard" variant="light">
+            Back to Dashboard
+          </Button>
         </Group>
 
         <Button
@@ -136,6 +268,12 @@ export default function MissionDetail() {
           Reset Demo State
         </Button>
       </Group>
+
+      {currentMissionId && (
+        <Text size="xs" c="dimmed">
+          Mission ID: {currentMissionId}
+        </Text>
+      )}
 
       {lemmaSyncResult && (
         <Alert color="green" title="Lemma sync completed" mt="md">
@@ -199,6 +337,7 @@ export default function MissionDetail() {
         mockAnswersCount={missionState.mockAnswers?.length ?? 0}
         workflowEventsCount={missionState.workflowEvents?.length ?? 0}
         weaknessMemoryCount={missionState.weaknessMemory?.length ?? 0}
+        practicePlanCount={missionState.practicePlan?.length ?? 0}
       />
 
       <WorkflowTrace workflowEvents={missionState.workflowEvents} />

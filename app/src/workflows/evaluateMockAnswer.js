@@ -4,15 +4,22 @@ import {
   getRiskLevel,
 } from '../core/scoring';
 
+import { saveMissionToHistory } from '../storage/missionHistoryStore';
+
 function createId(prefix) {
-  if (crypto?.randomUUID) {
-    return `${prefix}_${crypto.randomUUID()}`;
+  if (globalThis.crypto?.randomUUID) {
+    return `${prefix}_${globalThis.crypto.randomUUID()}`;
   }
 
   return `${prefix}_${Date.now()}`;
 }
 
-function createWorkflowEvent({ step, summary, artifactTable = null, artifactRecordId = null }) {
+function createWorkflowEvent({
+  step,
+  summary,
+  artifactTable = null,
+  artifactRecordId = null,
+}) {
   return {
     id: createId('event'),
     workflowName: 'evaluate_mock_answer',
@@ -23,6 +30,28 @@ function createWorkflowEvent({ step, summary, artifactTable = null, artifactReco
     artifactRecordId,
     createdAt: new Date().toISOString(),
   };
+}
+
+function getExternalMissionId(missionState) {
+  return (
+    missionState?.mission?.external_mission_id ||
+    missionState?.mission?.externalMissionId ||
+    missionState?.mission?.id ||
+    missionState?.external_mission_id ||
+    missionState?.externalMissionId ||
+    missionState?.id
+  );
+}
+
+function getExternalProfileId(missionState) {
+  return (
+    missionState?.mission?.external_profile_id ||
+    missionState?.mission?.candidateProfileId ||
+    missionState?.candidateProfile?.external_profile_id ||
+    missionState?.candidateProfile?.id ||
+    missionState?.external_profile_id ||
+    'profile_varshith'
+  );
 }
 
 function updateWeaknessMemory({ weaknessMemory, weakAreaTags }) {
@@ -53,24 +82,78 @@ function regeneratePracticePlan() {
   ];
 }
 
+function buildHistoryPayload({
+  updatedMissionState,
+  updatedMission,
+  externalMissionId,
+  externalProfileId,
+  timestamp,
+  previousMissionState,
+}) {
+  return {
+    ...updatedMissionState,
+
+    // Root-level dashboard fields for V2.3 mission history.
+    id: externalMissionId,
+    external_mission_id: externalMissionId,
+    external_profile_id: externalProfileId,
+    roleTitle: updatedMission.roleTitle,
+    company: updatedMission.companyName,
+    companyName: updatedMission.companyName,
+    status: updatedMission.status,
+    decision: updatedMission.decision,
+    evidenceFitScore: updatedMission.evidenceFitScore,
+    interviewRiskScore: updatedMission.riskScore,
+    riskScore: updatedMission.riskScore,
+    riskLevel: updatedMission.riskLevel,
+    nextAction: updatedMission.nextAction,
+
+    // Preserve sync metadata if this mission was already synced.
+    sync_status:
+      previousMissionState?.sync_status ||
+      previousMissionState?.mission?.sync_status ||
+      'not_synced',
+    lastSyncedAt:
+      previousMissionState?.lastSyncedAt ||
+      previousMissionState?.mission?.lastSyncedAt ||
+      null,
+    lastSyncSummary:
+      previousMissionState?.lastSyncSummary ||
+      previousMissionState?.mission?.lastSyncSummary ||
+      null,
+
+    last_updated_at: timestamp,
+    updatedAt: timestamp,
+  };
+}
+
 export function evaluateMockAnswer({ missionState, answerText }) {
+  const timestamp = new Date().toISOString();
+  const externalMissionId = getExternalMissionId(missionState);
+  const externalProfileId = getExternalProfileId(missionState);
+
   const weakAreaTags = [
     'docker_compose_networking',
     'project_specificity',
     'service_discovery',
   ];
 
+  const mockAnswerId = createId('mock_answer');
+
   const mockAnswer = {
-    id: createId('mock_answer'),
+    id: mockAnswerId,
+    external_mock_answer_id: mockAnswerId,
+    external_mission_id: externalMissionId,
     missionId: missionState.mission.id,
     question: 'Explain how Docker Compose networking works in your Inventory System.',
     answerText,
-    createdAt: new Date().toISOString(),
+    createdAt: timestamp,
   };
 
   const feedback = {
     id: createId('feedback'),
     mockAnswerId: mockAnswer.id,
+    external_mock_answer_id: mockAnswer.external_mock_answer_id,
     question: mockAnswer.question,
     answerText,
     clarityScore: 6,
@@ -108,6 +191,8 @@ export function evaluateMockAnswer({ missionState, answerText }) {
 
   const updatedMission = {
     ...missionState.mission,
+    external_mission_id: externalMissionId,
+    external_profile_id: externalProfileId,
     status: 'practice_plan_updated',
     riskScore: updatedRiskScore,
     riskLevel: getRiskLevel(updatedRiskScore),
@@ -115,7 +200,7 @@ export function evaluateMockAnswer({ missionState, answerText }) {
       evidenceFitScore: missionState.mission.evidenceFitScore,
       riskScore: updatedRiskScore,
     }),
-    updatedAt: new Date().toISOString(),
+    updatedAt: timestamp,
   };
 
   const newWorkflowEvents = [
@@ -133,19 +218,20 @@ export function evaluateMockAnswer({ missionState, answerText }) {
     }),
     createWorkflowEvent({
       step: 'weakness_memory_updated',
-      summary: 'Updated Docker Compose networking, service discovery, and project specificity weakness memory.',
+      summary:
+        'Updated Docker Compose networking, service discovery, and project specificity weakness memory.',
       artifactTable: 'weakness_memory',
-      artifactRecordId: missionState.mission.candidateProfileId,
+      artifactRecordId: externalProfileId,
     }),
     createWorkflowEvent({
       step: 'practice_plan_updated',
       summary: 'Regenerated practice plan from the mock answer gaps.',
-      artifactTable: 'battle_plan_items',
-      artifactRecordId: missionState.mission.id,
+      artifactTable: 'practice_plan_items',
+      artifactRecordId: externalMissionId,
     }),
   ];
 
-  return {
+  const updatedMissionState = {
     ...missionState,
     mission: updatedMission,
     mockAnswers: [...missionState.mockAnswers, mockAnswer],
@@ -154,4 +240,17 @@ export function evaluateMockAnswer({ missionState, answerText }) {
     practicePlan: updatedPracticePlan,
     workflowEvents: [...missionState.workflowEvents, ...newWorkflowEvents],
   };
+
+  saveMissionToHistory(
+    buildHistoryPayload({
+      updatedMissionState,
+      updatedMission,
+      externalMissionId,
+      externalProfileId,
+      timestamp,
+      previousMissionState: missionState,
+    })
+  );
+
+  return updatedMissionState;
 }

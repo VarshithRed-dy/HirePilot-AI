@@ -1,68 +1,120 @@
-import { Button, Card, Group, SimpleGrid, Stack, Table, Text, Title } from '@mantine/core';
-import { Link } from 'react-router-dom';
+import { useEffect, useMemo, useState } from 'react';
+import { Button, Group, Stack, Text, Title } from '@mantine/core';
+import { useNavigate } from 'react-router-dom';
+
+import DashboardSummaryCards from '../components/DashboardSummaryCards';
+import MissionDashboardFilters from '../components/MissionDashboardFilters';
+import MissionHistoryTable from '../components/MissionHistoryTable';
+import { loadState } from '../storage/localStore';
+import { DEMO_MISSION_STORAGE_KEY } from '../storage/storageKeys';
+import {
+  listMissionIndex,
+  saveMissionToHistory,
+} from '../storage/missionHistoryStore';
+
+function applyFilter(missions, filter, search) {
+  const query = search.trim().toLowerCase();
+
+  return missions.filter((mission) => {
+    const roleTitle = mission.roleTitle || mission.role || '';
+    const company = mission.company || mission.companyName || '';
+
+    const matchesSearch =
+      !query ||
+      roleTitle.toLowerCase().includes(query) ||
+      company.toLowerCase().includes(query);
+
+    if (!matchesSearch) {
+      return false;
+    }
+
+    if (filter === 'high_risk') {
+      return Number(mission.interviewRiskScore ?? mission.riskScore ?? 0) >= 45;
+    }
+
+    if (filter === 'practice_needed') {
+      return (
+        mission.status === 'practice_needed' ||
+        mission.status === 'practice_plan_updated' ||
+        mission.status === 'battle_plan_ready' ||
+        mission.decision === 'Practice Before Applying' ||
+        mission.decision === 'Apply'
+      );
+    }
+
+    if (filter === 'ready') {
+      return (
+        mission.status === 'ready_to_apply' ||
+        mission.decision === 'Ready to Apply'
+      );
+    }
+
+    if (filter === 'synced') {
+      return Boolean(
+        mission.lastSyncedAt ||
+          mission.last_synced_at ||
+          mission.sync_status === 'synced'
+      );
+    }
+
+    return true;
+  });
+}
 
 export default function Dashboard() {
+  const navigate = useNavigate();
+  const [filter, setFilter] = useState('all');
+  const [search, setSearch] = useState('');
+  const [refreshKey, setRefreshKey] = useState(0);
+
+  useEffect(() => {
+    const existingIndex = listMissionIndex();
+
+    if (existingIndex.length > 0) {
+      return;
+    }
+
+    const existingMissionState = loadState(DEMO_MISSION_STORAGE_KEY, null);
+
+    if (existingMissionState && typeof existingMissionState === 'object') {
+      saveMissionToHistory(existingMissionState);
+      setRefreshKey((value) => value + 1);
+    }
+  }, []);
+
+  const missions = useMemo(() => listMissionIndex(), [refreshKey]);
+
+  const filteredMissions = useMemo(
+    () => applyFilter(missions, filter, search),
+    [missions, filter, search]
+  );
+
   return (
     <Stack gap="lg">
-      <Group justify="space-between">
+      <Group justify="space-between" align="flex-start">
         <div>
-          <Title order={2}>HirePilot AI</Title>
-          <Text c="dimmed">
-            Turn every job description into an interview-readiness mission.
+          <Title order={1}>Job Mission Dashboard</Title>
+          <Text c="dimmed" mt={4}>
+            Track Evidence Fit, Interview Risk, weakness memory, and Lemma sync
+            status across job missions.
           </Text>
         </div>
 
-        <Button component={Link} to="/missions/new">
+        <Button onClick={() => navigate('/missions/new')}>
           Create Job Mission
         </Button>
       </Group>
 
-      <SimpleGrid cols={{ base: 1, sm: 4 }}>
-        <Card withBorder>
-          <Text size="xs" c="dimmed">Total Missions</Text>
-          <Text fw={800} size="xl">1</Text>
-        </Card>
-        <Card withBorder>
-          <Text size="xs" c="dimmed">High Interview Risk</Text>
-          <Text fw={800} size="xl">1</Text>
-        </Card>
-        <Card withBorder>
-          <Text size="xs" c="dimmed">Practice Updated</Text>
-          <Text fw={800} size="xl">1</Text>
-        </Card>
-        <Card withBorder>
-          <Text size="xs" c="dimmed">Top Weak Area</Text>
-          <Text fw={800}>Docker</Text>
-        </Card>
-      </SimpleGrid>
+      <DashboardSummaryCards missions={missions} />
 
-      <Card withBorder>
-        <Title order={4} mb="md">Recent Missions</Title>
-        <Table>
-          <Table.Thead>
-            <Table.Tr>
-              <Table.Th>Company</Table.Th>
-              <Table.Th>Role</Table.Th>
-              <Table.Th>Evidence Fit</Table.Th>
-              <Table.Th>Interview Risk</Table.Th>
-              <Table.Th>Next Action</Table.Th>
-            </Table.Tr>
-          </Table.Thead>
-          <Table.Tbody>
-            <Table.Tr>
-              <Table.Td>Acme AI</Table.Td>
-              <Table.Td>Backend Developer</Table.Td>
-              <Table.Td>89/100</Table.Td>
-              <Table.Td>Medium-High</Table.Td>
-              <Table.Td>
-              <Link to="/missions/new">
-                Create mission and practice Docker Compose networking
-              </Link>
-              </Table.Td>
-            </Table.Tr>
-          </Table.Tbody>
-        </Table>
-      </Card>
+      <MissionDashboardFilters
+        filter={filter}
+        setFilter={setFilter}
+        search={search}
+        setSearch={setSearch}
+      />
+
+      <MissionHistoryTable missions={filteredMissions} />
     </Stack>
   );
 }
