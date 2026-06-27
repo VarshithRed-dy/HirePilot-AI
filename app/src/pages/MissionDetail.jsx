@@ -302,13 +302,20 @@ export default function MissionDetail() {
 
       <MissionSummary mission={missionState.mission} />
 
+      <Text size="sm" c="dimmed">
+        Requirement Source:{' '}
+        {missionState?.requirementSource === 'live_job_description'
+          ? 'Live Job Description'
+          : 'Seeded Demo'}
+      </Text>
+
       <ScoreExplanation />
 
       <EvidenceRiskContrast />
 
       <EvidenceFitTable
-        requirements={missionState.requirements}
-        evidenceMatches={missionState.evidenceMatches}
+        requirements={missionState.requirements || missionState.jobRequirements || []}
+        evidenceMatches={missionState.evidenceMatches || missionState.evidence_matches || []}
       />
 
       <InterviewRiskCard riskFactors={missionState.riskFactors} />

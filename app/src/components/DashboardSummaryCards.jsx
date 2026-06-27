@@ -22,7 +22,8 @@ export default function DashboardSummaryCards({ missions }) {
   const readyToApply = missions.filter(
     (mission) =>
       mission.decision === 'Ready to Apply' ||
-      mission.status === 'ready_to_apply'
+      mission.status === 'ready_to_apply'|| 
+      mission.decision === 'Apply'
   ).length;
 
   const cards = [

@@ -320,5 +320,16 @@ export function buildMissionSummary(missionState) {
       mission?.last_updated_at ||
       mission?.updatedAt ||
       new Date().toISOString(),
+
+    requirementSource:
+      mission?.requirementSource ||
+      mission?.requirement_source ||
+      mission?.extractionMode ||
+      'seeded_demo',
+
+    extractionMode: 
+      mission?.extractionMode || 
+      mission?.extraction_mode || 
+      null,
   };
 }

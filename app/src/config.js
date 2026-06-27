@@ -16,4 +16,5 @@ export const features = {
   
     analytics:
       import.meta.env.VITE_ENABLE_ANALYTICS === 'true',
+    
   };

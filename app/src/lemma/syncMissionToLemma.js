@@ -18,7 +18,7 @@ export const SYNC_KEYS = {
   mission_snapshots: 'external_snapshot_id',
 };
 
-const DEFERRED_TABLES = new Set(['workflow_events']);
+const DEFERRED_TABLES = new Set(['workflow_events', 'mission_snapshots']);
 
 function shouldUseUpsertSync() {
   return import.meta.env.VITE_ENABLE_UPSERT_SYNC === 'true';
@@ -95,31 +95,84 @@ function mapCandidateProfile(candidateProfile) {
 }
 
 function mapMission(missionState) {
-  const mission = missionState.mission;
+  const mission = missionState.mission ?? {};
 
   return {
     external_mission_id:
       mission.external_mission_id ||
       mission.externalMissionId ||
       mission.id,
+
     candidate_profile_external_id:
       mission.external_profile_id ||
       mission.candidateProfileId ||
-      missionState.external_profile_id,
-    company_name: mission.companyName || mission.company || missionState.companyName,
-    role_title: mission.roleTitle || mission.role || missionState.roleTitle,
-    company_context: mission.companyContext,
-    job_description: mission.jobDescription,
-    mission_status: mission.status,
-    evidence_fit_score: mission.evidenceFitScore,
-    interview_risk_score: mission.riskScore,
-    interview_risk_level: mission.riskLevel,
-    decision: mission.decision,
-    next_action: mission.nextAction,
-    risk_factors_json: missionState.riskFactors,
-    battle_plan_json: missionState.battlePlan,
-    weakness_memory_json: missionState.weaknessMemory,
-    practice_plan_json: missionState.practicePlan,
+      missionState.external_profile_id ||
+      missionState.candidateProfile?.id,
+
+    company_name:
+      mission.companyName ||
+      mission.company ||
+      missionState.companyName ||
+      missionState.company,
+
+    role_title:
+      mission.roleTitle ||
+      mission.role ||
+      missionState.roleTitle ||
+      missionState.role,
+
+    company_context:
+      mission.companyContext ||
+      missionState.companyContext ||
+      missionState.job?.companyContext ||
+      '',
+
+    job_description:
+      mission.jobDescription ||
+      mission.job_description ||
+      missionState.jobDescription ||
+      missionState.job_description ||
+      missionState.job?.jobDescription ||
+      '',
+
+    mission_status:
+      mission.status ||
+      missionState.status ||
+      'active',
+
+    evidence_fit_score:
+      mission.evidenceFitScore ??
+      missionState.evidenceFitScore ??
+      0,
+
+    interview_risk_score:
+      mission.riskScore ??
+      mission.interviewRiskScore ??
+      missionState.riskScore ??
+      missionState.interviewRiskScore ??
+      0,
+
+    interview_risk_level:
+      mission.riskLevel ||
+      missionState.riskLevel ||
+      '',
+
+    decision:
+      mission.decision ||
+      missionState.decision ||
+      '',
+
+    next_action:
+      mission.nextAction ||
+      mission.next_action ||
+      missionState.nextAction ||
+      missionState.next_action ||
+      '',
+
+    risk_factors_json: missionState.riskFactors ?? [],
+    battle_plan_json: missionState.battlePlan ?? [],
+    weakness_memory_json: missionState.weaknessMemory ?? [],
+    practice_plan_json: missionState.practicePlan ?? [],
   };
 }
 
@@ -379,8 +432,10 @@ async function syncTableRecords({
         externalId: payload?.[externalIdField],
         recordId: null,
         reason:
-          'Deferred in V2.1+ frontend sync to prevent workflow_events bulk endpoint timeout. Workflow trace remains available in app state.',
-      });
+          tableName === 'workflow_events'
+            ? 'Deferred in frontend sync to prevent workflow_events bulk endpoint timeout. Workflow trace remains available in app state.'
+            : 'Deferred in frontend sync to avoid hosted schema mismatch for mission_snapshots. Mission snapshot remains available in local mission state and State Inspector.',
+        });
     }
 
     return;
