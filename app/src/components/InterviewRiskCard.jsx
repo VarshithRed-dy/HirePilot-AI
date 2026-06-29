@@ -1,6 +1,12 @@
 import { Badge, Card, Table, Text, Title } from '@mantine/core';
 
-export default function InterviewRiskCard({ riskFactors }) {
+export default function InterviewRiskCard({ riskFactors = [] }) {
+  const safeRiskFactors = Array.isArray(riskFactors) ? riskFactors : [];
+
+  if (safeRiskFactors.length === 0) {
+    return null;
+  }
+
   return (
     <Card withBorder radius="md" p="lg">
       <Title order={4}>Interview Readiness Risk</Title>
@@ -20,31 +26,39 @@ export default function InterviewRiskCard({ riskFactors }) {
         </Table.Thead>
 
         <Table.Tbody>
-          {riskFactors.map((risk) => (
-            <Table.Tr key={risk.id}>
-              <Table.Td>{risk.area}</Table.Td>
-              <Table.Td>{risk.jobNeed}</Table.Td>
-              <Table.Td>
-                <Text size="sm">{risk.candidateEvidence}</Text>
-              </Table.Td>
-              <Table.Td>{risk.weaknessMemory}</Table.Td>
-              <Table.Td>
-                <Badge
-                  color={
-                    risk.riskLevel === 'High'
-                      ? 'red'
-                      : risk.riskLevel === 'Medium-High'
-                        ? 'orange'
-                        : risk.riskLevel === 'Medium'
-                          ? 'yellow'
-                          : 'green'
-                  }
-                >
-                  {risk.riskLevel}
-                </Badge>
-              </Table.Td>
-            </Table.Tr>
-          ))}
+          {safeRiskFactors.map((risk, index) => {
+            const riskLevel = risk?.riskLevel || risk?.risk_level || 'Medium';
+
+            return (
+              <Table.Tr key={risk?.id || risk?.area || index}>
+                <Table.Td>{risk?.area || risk?.riskArea || risk?.risk_area || 'Risk area'}</Table.Td>
+                <Table.Td>{risk?.jobNeed || risk?.job_need || 'Important'}</Table.Td>
+                <Table.Td>
+                  <Text size="sm">
+                    {risk?.candidateEvidence || risk?.candidate_evidence || 'Evidence pending review'}
+                  </Text>
+                </Table.Td>
+                <Table.Td>
+                  {risk?.weaknessMemory || risk?.weakness_memory || 'No prior weakness'}
+                </Table.Td>
+                <Table.Td>
+                  <Badge
+                    color={
+                      riskLevel === 'High'
+                        ? 'red'
+                        : riskLevel === 'Medium-High'
+                          ? 'orange'
+                          : riskLevel === 'Medium'
+                            ? 'yellow'
+                            : 'green'
+                    }
+                  >
+                    {riskLevel}
+                  </Badge>
+                </Table.Td>
+              </Table.Tr>
+            );
+          })}
         </Table.Tbody>
       </Table>
     </Card>

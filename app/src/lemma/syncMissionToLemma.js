@@ -24,6 +24,22 @@ const DEFERRED_TABLES = new Set([
   'mock_answers',
 ]);
 
+function getDeferredTableReason(tableName) {
+  if (tableName === 'workflow_events') {
+    return 'Deferred in frontend sync to prevent workflow_events bulk endpoint timeout. Workflow trace remains available in app state.';
+  }
+
+  if (tableName === 'mission_snapshots') {
+    return 'Deferred in frontend sync to avoid hosted schema mismatch for mission_snapshots. Mission snapshot remains available in local mission state and State Inspector.';
+  }
+
+  if (tableName === 'mock_answers') {
+    return 'Deferred from frontend sync because V2.6 latest-attempt mock answer payload contains richer fields than the current Lemma mock_answers table schema. Mock answer feedback remains available in app state, mission history, State Inspector, Weakness Memory, and Practice Plan.';
+  }
+
+  return 'Deferred from frontend sync for hosted stability.';
+}
+
 function shouldUseUpsertSync() {
   return import.meta.env.VITE_ENABLE_UPSERT_SYNC === 'true';
 }
@@ -180,17 +196,45 @@ function mapMission(missionState) {
   };
 }
 
+function asText(value, fallback = '') {
+  if (value === undefined || value === null) {
+    return fallback;
+  }
+
+  if (typeof value === 'string') {
+    return value.trim();
+  }
+
+  if (typeof value === 'number' || typeof value === 'boolean') {
+    return String(value);
+  }
+
+  return fallback;
+}
+
 function mapRequirement(requirement, missionId, index = 0) {
+  const externalRequirementId =
+    requirement.external_requirement_id ||
+    requirement.externalRequirementId ||
+    requirement.requirementId ||
+    requirement.requirement_id ||
+    requirement.id ||
+    `requirement_${missionId}_${index}`;
+
+  const requirementText = asText(
+    requirement.requirement ||
+      requirement.title ||
+      requirement.name ||
+      requirement.description,
+    `Requirement ${index + 1}`
+  );
+
   return {
-    external_requirement_id:
-      requirement.external_requirement_id ||
-      requirement.id ||
-      `requirement_${missionId}_${index}`,
+    external_requirement_id: externalRequirementId,
     external_mission_id: missionId,
-    requirement: requirement.requirement || requirement.title || '',
-    importance: requirement.importance || '',
-    category: requirement.category || '',
-    source_text: requirement.sourceText ?? '',
+    requirement: requirementText,
+    importance: asText(requirement.importance, 'Nice-to-have'),
+    category: asText(requirement.category, 'General'),
   };
 }
 
@@ -502,14 +546,8 @@ async function syncTableRecords({
         externalIdField,
         externalId: payload?.[externalIdField],
         recordId: null,
-        reason:
-          tableName === 'workflow_events'
-            ? 'Deferred in frontend sync to prevent workflow_events bulk endpoint timeout. Workflow trace remains available in app state.'
-            : 'Deferred in frontend sync to avoid hosted schema mismatch for mission_snapshots. Mission snapshot remains available in local mission state and State Inspector.',
-
-        mock_answers:
-          'Deferred from frontend sync because V2.6 latest-attempt payload contains richer fields than the current Lemma table schema.'
-        });
+        reason: getDeferredTableReason(tableName),
+      });
     }
 
     return;
@@ -768,29 +806,9 @@ function buildSyncedMissionState({ missionState, summary }) {
   };
 }
 
-function buildMockAnswerSyncPayload(record, missionState) {
-  return {
-    external_mock_answer_id:
-      record.external_mock_answer_id ||
-      record.externalMockAnswerId ||
-      record.attemptId ||
-      record.attempt_id ||
-      missionState.latestAttemptId ||
-      missionState.latest_attempt_id,
 
-    external_mission_id:
-      missionState.external_mission_id ||
-      missionState.externalMissionId ||
-      missionState.id ||
-      missionState.missionId,
-
-    question: record.question || '',
-    answer_text: record.answerText || record.answer_text || '',
-    score: Number(record.score ?? 0),
-    verdict: record.verdict || '',
-    feedback: record.feedback || '',
-    source: record.source || 'v2.6_latest_attempt_mode',
-  };
+function firstArray(...values) {
+  return values.find((value) => Array.isArray(value)) ?? [];
 }
 
 export async function syncMissionToLemma({ missionState, candidateProfile }) {
@@ -831,21 +849,50 @@ export async function syncMissionToLemma({ missionState, candidateProfile }) {
   const candidateProfilePayload = mapCandidateProfile(candidateProfile);
   const missionPayload = mapMission(missionState);
 
-  const requirementRecords = (missionState.requirements ?? []).map(
-    (requirement, index) => mapRequirement(requirement, missionId, index)
+  const sourceRequirements = firstArray(
+    missionState.requirements,
+    missionState.jobRequirements,
+    missionState.job_requirements,
+    missionState.mission?.requirements,
+    missionState.mission?.jobRequirements,
+    missionState.mission?.job_requirements
   );
 
-  const evidenceMatchRecords = (missionState.evidenceMatches ?? []).map(
-    (match, index) => mapEvidenceMatch(match, missionId, index)
+  const sourceEvidenceMatches = firstArray(
+    missionState.evidenceMatches,
+    missionState.evidence_matches,
+    missionState.mission?.evidenceMatches,
+    missionState.mission?.evidence_matches
   );
 
-  const mockAnswerRecords = (missionState.mockAnswers ?? []).map(
-    (mockAnswer, index) =>
-      mapMockAnswer(mockAnswer, missionState.feedback, missionId, index)
+  const sourceMockAnswers = firstArray(
+    missionState.mockAnswers,
+    missionState.mock_answers,
+    missionState.mission?.mockAnswers,
+    missionState.mission?.mock_answers
   );
 
-  const workflowEventRecords = (missionState.workflowEvents ?? []).map(
-    (event, index) => mapWorkflowEvent(event, missionId, index)
+  const sourceWorkflowEvents = firstArray(
+    missionState.workflowEvents,
+    missionState.workflow_events,
+    missionState.mission?.workflowEvents,
+    missionState.mission?.workflow_events
+  );
+
+  const requirementRecords = sourceRequirements.map((requirement, index) =>
+    mapRequirement(requirement, missionId, index)
+  );
+
+  const evidenceMatchRecords = sourceEvidenceMatches.map((match, index) =>
+    mapEvidenceMatch(match, missionId, index)
+  );
+
+  const mockAnswerRecords = sourceMockAnswers.map((mockAnswer, index) =>
+    mapMockAnswer(mockAnswer, missionState.feedback, missionId, index)
+  );
+
+  const workflowEventRecords = sourceWorkflowEvents.map((event, index) =>
+    mapWorkflowEvent(event, missionId, index)
   );
 
   const expandedMissionInput = buildExpandedMissionInput({

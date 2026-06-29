@@ -38,11 +38,17 @@ export default function LemmaStateInspector({
   weaknessMemoryCount = 0,
   practicePlanCount = 0,
 }) {
-  const mockAnswers =
-    missionState?.mockAnswers || missionState?.mock_answers || [];
+  const mockAnswers = Array.isArray(missionState?.mockAnswers)
+    ? missionState.mockAnswers
+    : Array.isArray(missionState?.mock_answers)
+      ? missionState.mock_answers
+      : [];
 
-  const workflowEvents =
-    missionState?.workflowEvents || missionState?.workflow_events || [];
+  const workflowEvents = Array.isArray(missionState?.workflowEvents)
+    ? missionState.workflowEvents
+    : Array.isArray(missionState?.workflow_events)
+      ? missionState.workflow_events
+      : [];
 
   const latestAttemptId =
     missionState?.latestAttemptId || missionState?.latest_attempt_id;
@@ -90,15 +96,33 @@ export default function LemmaStateInspector({
       missionState?.evidenceMatches ?? missionState?.evidence_matches ?? [],
     mockAnswers,
     workflowEvents,
-    riskFactors: missionState?.riskFactors ?? missionState?.risk_factors ?? [],
-    battlePlan: missionState?.battlePlan ?? missionState?.battle_plan ?? [],
-    weaknessMemory:
-      missionState?.weaknessMemory ?? missionState?.weakness_memory ?? [],
-    practicePlan:
-      missionState?.practicePlan ??
-      missionState?.practice_plan ??
-      missionState?.updatedPracticePlan ??
-      fallbackPracticePlan,
+    riskFactors: Array.isArray(missionState?.riskFactors)
+      ? missionState.riskFactors
+      : Array.isArray(missionState?.risk_factors)
+        ? missionState.risk_factors
+        : [],
+
+    battlePlan: Array.isArray(missionState?.battlePlan)
+      ? missionState.battlePlan
+      : Array.isArray(missionState?.battle_plan)
+        ? missionState.battle_plan
+        : [],
+
+    weaknessMemory: Array.isArray(missionState?.weaknessMemory)
+      ? missionState.weaknessMemory
+      : Array.isArray(missionState?.weakness_memory)
+        ? missionState.weakness_memory
+        : [],
+
+    practicePlan: Array.isArray(missionState?.practicePlan)
+      ? missionState.practicePlan
+      : Array.isArray(missionState?.practice_plan)
+        ? missionState.practice_plan
+        : Array.isArray(missionState?.updatedPracticePlan)
+          ? missionState.updatedPracticePlan
+          : Array.isArray(missionState?.updated_practice_plan)
+            ? missionState.updated_practice_plan
+            : fallbackPracticePlan,
   });
 
   const counts = [

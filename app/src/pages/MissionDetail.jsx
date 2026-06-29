@@ -25,6 +25,7 @@ import {
 import { evaluateMockAnswer } from '../workflows/evaluateMockAnswer';
 import NativeWorkflowStatusPanel from '../components/NativeWorkflowStatusPanel';
 import WorkflowExecutionModeBadge from '../components/WorkflowExecutionModeBadge';
+import NativeLemmaFunctionProofCard from '../components/NativeLemmaFunctionProofCard';
 
 import { features } from '../config/features';
 
@@ -285,8 +286,82 @@ export default function MissionDetail() {
     );
   }
 
-  const hasSubmittedMockAnswer = missionState.mockAnswers?.length > 0;
+  const requirements = firstArray(
+    missionState.requirements,
+    missionState.jobRequirements,
+    missionState.job_requirements,
+    missionState.mission?.requirements,
+    missionState.mission?.jobRequirements,
+    missionState.mission?.job_requirements
+  );
+  
+  const evidenceMatches = firstArray(
+    missionState.evidenceMatches,
+    missionState.evidence_matches,
+    missionState.mission?.evidenceMatches,
+    missionState.mission?.evidence_matches
+  );
+  
+  const riskFactors = firstArray(
+    missionState.riskFactors,
+    missionState.risk_factors,
+    missionState.interviewRiskAreas,
+    missionState.interview_risk_areas,
+    missionState.mission?.riskFactors,
+    missionState.mission?.risk_factors
+  );
+  
+  const battlePlan = firstArray(
+    missionState.battlePlan,
+    missionState.battle_plan,
+    missionState.battlePlanItems,
+    missionState.battle_plan_items,
+    missionState.mission?.battlePlan,
+    missionState.mission?.battle_plan,
+    missionState.mission?.battlePlanItems,
+    missionState.mission?.battle_plan_items
+  );
+  
+  const mockAnswers = firstArray(
+    missionState.mockAnswers,
+    missionState.mock_answers,
+    missionState.mission?.mockAnswers,
+    missionState.mission?.mock_answers
+  );
+  
+  const workflowEvents = firstArray(
+    missionState.workflowEvents,
+    missionState.workflow_events,
+    missionState.mission?.workflowEvents,
+    missionState.mission?.workflow_events
+  );
+  
+  const weaknessMemory = firstArray(
+    missionState.weaknessMemory,
+    missionState.weakness_memory,
+    missionState.mission?.weaknessMemory,
+    missionState.mission?.weakness_memory
+  );
+  
+  const practicePlan = firstArray(
+    missionState.practicePlan,
+    missionState.practice_plan,
+    missionState.practicePlanItems,
+    missionState.practice_plan_items,
+    missionState.updatedPracticePlan,
+    missionState.updated_practice_plan,
+    missionState.mission?.practicePlan,
+    missionState.mission?.practice_plan,
+    missionState.mission?.practicePlanItems,
+    missionState.mission?.practice_plan_items
+  );
+  
+  const hasSubmittedMockAnswer = mockAnswers.length > 0;
   const currentMissionId = getExternalMissionId(missionState);
+
+  function firstArray(...values) {
+    return values.find((value) => Array.isArray(value)) ?? [];
+  }
 
   return (
     <Stack gap="lg">
@@ -333,8 +408,9 @@ export default function MissionDetail() {
 
           {lemmaSyncResult.skipped > 0 && (
             <Text size="xs" c="dimmed" mt="xs">
-              Some records were skipped because they were already synced or
-              deferred to prevent duplicate writes.
+              Some records were skipped because they were already synced or deferred for
+              hosted stability. Rich workflow/debug artifacts remain available in app
+              state and the State Inspector.
             </Text>
           )}
         </Alert>
@@ -391,16 +467,26 @@ export default function MissionDetail() {
         </Stack>
       </Alert>
 
+      <NativeLemmaFunctionProofCard
+        executionMode={
+          missionState.mockAnswerExecutionMode ||
+          missionState.mock_answer_execution_mode ||
+          missionState.executionMode ||
+          missionState.execution_mode ||
+          'local_fallback'
+        }
+      />
+
       <ScoreExplanation />
 
       <EvidenceRiskContrast />
 
       <EvidenceFitTable
-        requirements={missionState.requirements || missionState.jobRequirements || []}
-        evidenceMatches={missionState.evidenceMatches || missionState.evidence_matches || []}
+        requirements={requirements}
+        evidenceMatches={evidenceMatches}
       />
 
-      <InterviewRiskCard riskFactors={missionState.riskFactors} />
+      <InterviewRiskCard riskFactors={riskFactors} />
 
       <MockAnswerPanel
         feedback={missionState.feedback}
@@ -409,10 +495,10 @@ export default function MissionDetail() {
 
       />
 
-      <WeaknessMemory weaknessMemory={missionState.weaknessMemory} />
+      <WeaknessMemory weaknessMemory={weaknessMemory} />
 
       <UpdatedPracticePlan
-        practicePlan={missionState.practicePlan}
+        practicePlan={practicePlan}
         hasSubmittedMockAnswer={hasSubmittedMockAnswer}
       />
 
@@ -421,19 +507,21 @@ export default function MissionDetail() {
       <LemmaStateInspector
         missionState={missionState}
         candidateProfile={candidateProfile}
-        requirementsCount={missionState.requirements?.length ?? 0}
-        evidenceMatchesCount={missionState.evidenceMatches?.length ?? 0}
-        riskFactorsCount={missionState.riskFactors?.length ?? 0}
-        battlePlanCount={missionState.battlePlan?.length ?? 0}
-        mockAnswersCount={missionState.mockAnswers?.length ?? 0}
-        workflowEventsCount={missionState.workflowEvents?.length ?? 0}
-        weaknessMemoryCount={missionState.weaknessMemory?.length ?? 0}
-        practicePlanCount={missionState.practicePlan?.length ?? 0}
+        requirementsCount={requirements.length}
+        evidenceMatchesCount={evidenceMatches.length}
+        riskFactorsCount={riskFactors.length}
+        battlePlanCount={battlePlan.length}
+        mockAnswersCount={mockAnswers.length}
+        workflowEventsCount={workflowEvents.length}
+        weaknessMemoryCount={weaknessMemory.length}
+        practicePlanCount={practicePlan.length}
       />
 
       <NativeWorkflowStatusPanel missionState={missionState} /> 
 
-      <WorkflowTrace workflowEvents={missionState.workflowEvents} />
+      <WorkflowTrace
+        workflowEvents={missionState.workflowEvents || missionState.workflow_events || []}
+      />
     </Stack>
   );
 }

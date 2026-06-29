@@ -142,6 +142,8 @@ export default function EvidenceFitTable({
   requirements = [],
   evidenceMatches = [],
 }) {
+  const safeRequirements = Array.isArray(requirements) ? requirements : [];
+  const safeEvidenceMatches = Array.isArray(evidenceMatches) ? evidenceMatches : [];
   return (
     <Card withBorder radius="md" p="lg">
       <Group justify="space-between" align="flex-start" mb="md">
@@ -168,8 +170,8 @@ export default function EvidenceFitTable({
         </Table.Thead>
 
         <Table.Tbody>
-          {requirements.map((requirement, index) => {
-            const match = findEvidenceMatch(requirement, evidenceMatches);
+          {safeRequirements.map((requirement, index) => {
+            const match = findEvidenceMatch(requirement, safeEvidenceMatches);
             const verdict = getVerdict(match);
             const confidence = getConfidence(match);
             const matchedKeywords = getMatchedKeywords(match);
