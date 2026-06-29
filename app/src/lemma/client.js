@@ -1,5 +1,8 @@
 import { LemmaClient } from 'lemma-sdk';
 
+import { features, shouldCallLemmaFromBrowser } from '../config/features';
+
+
 const podId = import.meta.env.VITE_LEMMA_POD_ID;
 
 function getRequiredPodId() {
@@ -31,6 +34,12 @@ function ensurePodId(client) {
 }
 
 export async function getInitializedLemmaClient() {
+  if (!shouldCallLemmaFromBrowser()) {
+    console.info(
+      'Skipping Lemma client initialization on localhost to avoid CORS.'
+    );
+    return null;
+  }
   if (!initializedClientPromise) {
     initializedClientPromise = (async () => {
       ensurePodId(lemmaClient);

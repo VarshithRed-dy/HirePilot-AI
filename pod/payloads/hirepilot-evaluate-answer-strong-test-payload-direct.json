@@ -1,0 +1,13 @@
+{
+  "missionId": "mission_demo_backend_developer",
+  "attemptId": "attempt_demo_002",
+  "attemptNumber": 2,
+  "question": "Explain how Docker Compose services communicate with each other.",
+  "answerText": "Docker Compose creates an internal network where services communicate by service name. For example, the backend can connect to the database using the db or postgres service hostname instead of localhost. Localhost inside a container refers to that container itself, not another service. I would also use health checks and startup dependencies so the backend waits until the database is ready.",
+  "missionState": {
+    "requirementSource": "live_job_description",
+    "evidenceSource": "candidate_evidence_matching",
+    "evidenceFitScore": 95,
+    "interviewRiskScore": 62
+  }
+}

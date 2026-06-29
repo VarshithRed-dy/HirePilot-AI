@@ -1,0 +1,35 @@
+{
+  "start": "start",
+  "nodes": [
+    {
+      "id": "start",
+      "type": "START",
+      "name": "Start mock answer evaluation"
+    },
+    {
+      "id": "evaluate_answer",
+      "type": "FUNCTION",
+      "name": "Evaluate mock answer",
+      "config": {
+        "function_name": "hirepilot_evaluate_mock_answer"
+      }
+    },
+    {
+      "id": "end",
+      "type": "END",
+      "name": "Return evaluation result"
+    }
+  ],
+  "edges": [
+    {
+      "id": "edge_start_to_evaluate_answer",
+      "source": "start",
+      "target": "evaluate_answer"
+    },
+    {
+      "id": "edge_evaluate_answer_to_end",
+      "source": "evaluate_answer",
+      "target": "end"
+    }
+  ]
+}

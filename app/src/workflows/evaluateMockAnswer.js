@@ -6,30 +6,25 @@ import {
 
 import { saveMissionToHistory } from '../storage/missionHistoryStore';
 
+import { features } from '../config/features';
+import {
+  createWorkflowEvent,
+  replaceMockAnswerWorkflowEvents,
+} from './workflowEventUtils';
+import {
+  createAttemptId,
+  getNextAttemptNumber,
+  buildLatestMockAnswerRecord,
+} from './mockAnswerAttemptUtils';
+import { runHirePilotEvaluationFunction } from '../lemma/runHirePilotEvaluationFunction';
+import { runHirePilotMissionWorkflow } from '../lemma/runHirePilotMissionWorkflow';
+
 function createId(prefix) {
   if (globalThis.crypto?.randomUUID) {
     return `${prefix}_${globalThis.crypto.randomUUID()}`;
   }
 
   return `${prefix}_${Date.now()}`;
-}
-
-function createWorkflowEvent({
-  step,
-  summary,
-  artifactTable = null,
-  artifactRecordId = null,
-}) {
-  return {
-    id: createId('event'),
-    workflowName: 'evaluate_mock_answer',
-    step,
-    status: 'completed',
-    summary,
-    artifactTable,
-    artifactRecordId,
-    createdAt: new Date().toISOString(),
-  };
 }
 
 function getExternalMissionId(missionState) {
@@ -54,7 +49,7 @@ function getExternalProfileId(missionState) {
   );
 }
 
-function updateWeaknessMemory({ weaknessMemory, weakAreaTags }) {
+function updateWeaknessMemory({ weaknessMemory = [], weakAreaTags }) {
   return weaknessMemory.map((weakness) => {
     if (!weakAreaTags.includes(weakness.tag)) {
       return weakness;
@@ -127,9 +122,16 @@ function buildHistoryPayload({
   };
 }
 
-export function evaluateMockAnswer({ missionState, answerText }) {
+export function runLocalMockAnswerEvaluation({
+  missionState = {},
+  answerText,
+  question,
+  attemptId,
+  attemptNumber,
+}) {
   const timestamp = new Date().toISOString();
-  const externalMissionId = getExternalMissionId(missionState);
+  const externalMissionId =
+    getExternalMissionId(missionState) || 'mission_unknown';
   const externalProfileId = getExternalProfileId(missionState);
 
   const weakAreaTags = [
@@ -138,16 +140,26 @@ export function evaluateMockAnswer({ missionState, answerText }) {
     'service_discovery',
   ];
 
-  const mockAnswerId = createId('mock_answer');
+  const mockAnswerId = attemptId || createId('mock_answer');
 
   const mockAnswer = {
     id: mockAnswerId,
     external_mock_answer_id: mockAnswerId,
     external_mission_id: externalMissionId,
-    missionId: missionState.mission.id,
-    question: 'Explain how Docker Compose networking works in your Inventory System.',
+    missionId:
+      missionState?.mission?.id ||
+      missionState?.missionId ||
+      missionState?.id ||
+      externalMissionId,
+    question:
+      question ||
+      'Explain how Docker Compose networking works in your Inventory System.',
     answerText,
     createdAt: timestamp,
+    attemptId,
+    attempt_id: attemptId,
+    attemptNumber,
+    attempt_number: attemptNumber,
   };
 
   const feedback = {
@@ -178,14 +190,15 @@ export function evaluateMockAnswer({ missionState, answerText }) {
   };
 
   const updatedWeaknessMemory = updateWeaknessMemory({
-    weaknessMemory: missionState.weaknessMemory,
+    weaknessMemory:
+      missionState.weaknessMemory || missionState.weakness_memory || [],
     weakAreaTags,
   });
 
   const updatedPracticePlan = regeneratePracticePlan();
 
   const updatedRiskScore = calculateRisk(
-    missionState.evidenceMatches,
+    missionState.evidenceMatches || missionState.evidence_matches || [],
     updatedWeaknessMemory
   );
 
@@ -197,56 +210,253 @@ export function evaluateMockAnswer({ missionState, answerText }) {
     riskScore: updatedRiskScore,
     riskLevel: getRiskLevel(updatedRiskScore),
     nextAction: getNextAction({
-      evidenceFitScore: missionState.mission.evidenceFitScore,
+      evidenceFitScore: missionState?.mission?.evidenceFitScore,
       riskScore: updatedRiskScore,
     }),
     updatedAt: timestamp,
   };
 
-  const newWorkflowEvents = [
+  const score = Math.round(
+    (feedback.clarityScore +
+      feedback.technicalScore +
+      feedback.specificityScore) /
+      3
+  );
+
+  const verdict =
+    score >= 7 ? 'strong' : score >= 5 ? 'needs_polish' : 'needs_practice';
+
+  return {
+    score,
+    verdict,
+    feedback,
+    riskScore: updatedRiskScore,
+    risk_score: updatedRiskScore,
+    weaknessTags: weakAreaTags,
+    weakness_tags: weakAreaTags,
+    weaknessMemory: updatedWeaknessMemory,
+    weakness_memory: updatedWeaknessMemory,
+    practicePlan: updatedPracticePlan,
+    practice_plan: updatedPracticePlan,
+    mockAnswer,
+    mock_answer: mockAnswer,
+    updatedMission,
+    updated_mission: updatedMission,
+    externalMissionId,
+    external_mission_id: externalMissionId,
+    externalProfileId,
+    external_profile_id: externalProfileId,
+    source: 'local_deterministic_evaluator',
+    attemptId,
+    attempt_id: attemptId,
+    attemptNumber,
+    attempt_number: attemptNumber,
+  };
+}
+
+export async function evaluateMockAnswer({
+  missionState = {},
+  answerText,
+  question,
+} = {}) {
+  const missionId =
+    missionState?.id ||
+    missionState?.missionId ||
+    missionState?.external_mission_id ||
+    missionState?.mission?.id ||
+    missionState?.mission?.external_mission_id ||
+    'mission_unknown';
+
+  const attemptId = createAttemptId({ missionId, answerText });
+  const attemptNumber = getNextAttemptNumber(missionState);
+
+  const executionPayload = {
+    missionId,
+    attemptId,
+    attemptNumber,
+    question,
+    answerText,
+    missionState,
+    submittedAt: new Date().toISOString(),
+  };
+
+  const workflowRun = await runHirePilotMissionWorkflow(executionPayload);
+  const functionRun = workflowRun.ok
+    ? workflowRun
+    : await runHirePilotEvaluationFunction(executionPayload);
+
+  /**
+   * Guaranteed deterministic path.
+   * This preserves the existing scoring / weakness / practice-plan logic.
+   */
+  const localEvaluationResult = runLocalMockAnswerEvaluation({
+    missionState,
+    answerText,
+    question,
+    attemptId,
+    attemptNumber,
+  });
+
+  const nativeResult =
+    functionRun.ok && functionRun.result ? functionRun.result : null;
+
+  const evaluationResult = nativeResult || localEvaluationResult;
+
+  const executionMode = workflowRun.ok
+    ? 'lemma_workflow'
+    : functionRun.ok
+      ? 'lemma_function'
+      : 'local_fallback';
+
+  const latestMockAnswer = buildLatestMockAnswerRecord({
+    missionState,
+    answerText,
+    evaluationResult,
+    attemptId,
+    attemptNumber,
+  });
+
+  const latestAttemptEvents = [
     createWorkflowEvent({
-      step: 'mock_answer_submitted',
-      summary: 'Saved Docker Compose mock answer.',
-      artifactTable: 'mock_answers',
-      artifactRecordId: mockAnswer.id,
+      type: 'mock_answer_submitted',
+      label: 'Mock answer submitted',
+      description: 'Candidate submitted a mock interview answer.',
+      attemptId,
+      source: executionMode,
+      metadata: { attemptNumber },
     }),
     createWorkflowEvent({
-      step: 'mock_answer_evaluated',
-      summary: 'Evaluated mock answer and identified missing Docker networking concepts.',
-      artifactTable: 'mock_answers',
-      artifactRecordId: mockAnswer.id,
+      type: 'mock_answer_evaluated',
+      label: 'Mock answer evaluated',
+      description:
+        'HirePilot evaluated the answer for explanation quality and interview risk.',
+      attemptId,
+      source: executionMode,
+      metadata: {
+        score: evaluationResult.score,
+        verdict: evaluationResult.verdict,
+        riskScore:
+          evaluationResult.riskScore || evaluationResult.risk_score,
+      },
     }),
     createWorkflowEvent({
-      step: 'weakness_memory_updated',
-      summary:
-        'Updated Docker Compose networking, service discovery, and project specificity weakness memory.',
-      artifactTable: 'weakness_memory',
-      artifactRecordId: externalProfileId,
+      type: 'weakness_memory_updated',
+      label: 'Weakness memory updated',
+      description: 'Latest weakness tags were updated for this attempt.',
+      attemptId,
+      source: executionMode,
+      metadata: {
+        weaknessTags:
+          evaluationResult.weaknessTags ||
+          evaluationResult.weakness_tags ||
+          [],
+      },
     }),
     createWorkflowEvent({
-      step: 'practice_plan_updated',
-      summary: 'Regenerated practice plan from the mock answer gaps.',
-      artifactTable: 'practice_plan_items',
-      artifactRecordId: externalMissionId,
+      type: 'practice_plan_updated',
+      label: 'Practice plan updated',
+      description:
+        'Practice plan was refreshed based on the latest answer.',
+      attemptId,
+      source: executionMode,
+      metadata: {
+        practiceItems:
+          evaluationResult.practicePlan ||
+          evaluationResult.practice_plan ||
+          [],
+      },
     }),
   ];
 
+  const existingWorkflowEvents =
+    missionState.workflowEvents || missionState.workflow_events || [];
+
+  const workflowEvents = features.latestAttemptMode
+    ? replaceMockAnswerWorkflowEvents({
+        existingEvents: existingWorkflowEvents,
+        latestAttemptEvents,
+      })
+    : [...existingWorkflowEvents, ...latestAttemptEvents];
+
+  const existingMockAnswers =
+    missionState.mockAnswers || missionState.mock_answers || [];
+
+  const updatedMission =
+    evaluationResult.updatedMission ||
+    evaluationResult.updated_mission ||
+    localEvaluationResult.updatedMission;
+
+  const weaknessMemory =
+    evaluationResult.weaknessMemory ||
+    evaluationResult.weakness_memory ||
+    localEvaluationResult.weaknessMemory;
+
+  const practicePlan =
+    evaluationResult.practicePlan ||
+    evaluationResult.practice_plan ||
+    localEvaluationResult.practicePlan;
+
+  const timestamp = new Date().toISOString();
+
   const updatedMissionState = {
     ...missionState,
+
     mission: updatedMission,
-    mockAnswers: [...missionState.mockAnswers, mockAnswer],
-    feedback,
-    weaknessMemory: updatedWeaknessMemory,
-    practicePlan: updatedPracticePlan,
-    workflowEvents: [...missionState.workflowEvents, ...newWorkflowEvents],
+
+    feedback: evaluationResult.feedback || localEvaluationResult.feedback,
+
+    weaknessMemory,
+    weakness_memory: weaknessMemory,
+
+    practicePlan,
+    practice_plan: practicePlan,
+
+    mockAnswers: features.latestAttemptMode
+      ? [latestMockAnswer]
+      : [...existingMockAnswers, latestMockAnswer],
+
+    mock_answers: features.latestAttemptMode
+      ? [latestMockAnswer]
+      : [...existingMockAnswers, latestMockAnswer],
+
+    workflowEvents,
+    workflow_events: workflowEvents,
+
+    latestAttemptId: attemptId,
+    latest_attempt_id: attemptId,
+
+    latestAttemptNumber: attemptNumber,
+    latest_attempt_number: attemptNumber,
+
+    executionMode,
+    execution_mode: executionMode,
+
+    mockAnswerExecutionMode: executionMode,
+    mock_answer_execution_mode: executionMode,
+
+    nativeFunctionAttempted: features.nativeLemmaFunctionPath,
+    native_function_attempted: features.nativeLemmaFunctionPath,
+
+    nativeWorkflowAttempted: features.nativeLemmaWorkflowPath,
+    native_workflow_attempted: features.nativeLemmaWorkflowPath,
+
+    updatedAt: timestamp,
+    updated_at: timestamp,
   };
 
   saveMissionToHistory(
     buildHistoryPayload({
       updatedMissionState,
       updatedMission,
-      externalMissionId,
-      externalProfileId,
+      externalMissionId:
+        evaluationResult.externalMissionId ||
+        evaluationResult.external_mission_id ||
+        localEvaluationResult.externalMissionId ||
+        missionId,
+      externalProfileId:
+        evaluationResult.externalProfileId ||
+        evaluationResult.external_profile_id ||
+        localEvaluationResult.externalProfileId,
       timestamp,
       previousMissionState: missionState,
     })

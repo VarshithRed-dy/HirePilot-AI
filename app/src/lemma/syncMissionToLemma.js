@@ -18,7 +18,11 @@ export const SYNC_KEYS = {
   mission_snapshots: 'external_snapshot_id',
 };
 
-const DEFERRED_TABLES = new Set(['workflow_events', 'mission_snapshots']);
+const DEFERRED_TABLES = new Set([
+  'workflow_events',
+  'mission_snapshots',
+  'mock_answers',
+]);
 
 function shouldUseUpsertSync() {
   return import.meta.env.VITE_ENABLE_UPSERT_SYNC === 'true';
@@ -502,6 +506,9 @@ async function syncTableRecords({
           tableName === 'workflow_events'
             ? 'Deferred in frontend sync to prevent workflow_events bulk endpoint timeout. Workflow trace remains available in app state.'
             : 'Deferred in frontend sync to avoid hosted schema mismatch for mission_snapshots. Mission snapshot remains available in local mission state and State Inspector.',
+
+        mock_answers:
+          'Deferred from frontend sync because V2.6 latest-attempt payload contains richer fields than the current Lemma table schema.'
         });
     }
 
@@ -758,6 +765,31 @@ function buildSyncedMissionState({ missionState, summary }) {
       last_synced_at: syncedAt,
       updatedAt: missionState.mission?.updatedAt || syncedAt,
     },
+  };
+}
+
+function buildMockAnswerSyncPayload(record, missionState) {
+  return {
+    external_mock_answer_id:
+      record.external_mock_answer_id ||
+      record.externalMockAnswerId ||
+      record.attemptId ||
+      record.attempt_id ||
+      missionState.latestAttemptId ||
+      missionState.latest_attempt_id,
+
+    external_mission_id:
+      missionState.external_mission_id ||
+      missionState.externalMissionId ||
+      missionState.id ||
+      missionState.missionId,
+
+    question: record.question || '',
+    answer_text: record.answerText || record.answer_text || '',
+    score: Number(record.score ?? 0),
+    verdict: record.verdict || '',
+    feedback: record.feedback || '',
+    source: record.source || 'v2.6_latest_attempt_mode',
   };
 }
 

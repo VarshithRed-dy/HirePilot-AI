@@ -1,4 +1,4 @@
-import { Card, SimpleGrid, Text, Title } from '@mantine/core';
+import { Card, SimpleGrid, Stack, Text, Title } from '@mantine/core';
 import { buildExpandedMissionRecords } from '../lemma/buildExpandedMissionRecords';
 
 const fallbackPracticePlan = [
@@ -8,6 +8,22 @@ const fallbackPracticePlan = [
   'Explain Docker Compose health checks and startup dependencies.',
   'Give a 60-second explanation of Inventory System deployment.',
 ];
+
+function formatDebugValue(value) {
+  if (value === true) {
+    return 'true';
+  }
+
+  if (value === false) {
+    return 'false';
+  }
+
+  if (value === null || value === undefined || value === '') {
+    return '—';
+  }
+
+  return String(value);
+}
 
 export default function LemmaStateInspector({
   missionState = {},
@@ -20,20 +36,67 @@ export default function LemmaStateInspector({
   mockAnswersCount = 0,
   workflowEventsCount = 0,
   weaknessMemoryCount = 0,
+  practicePlanCount = 0,
 }) {
+  const mockAnswers =
+    missionState?.mockAnswers || missionState?.mock_answers || [];
+
+  const workflowEvents =
+    missionState?.workflowEvents || missionState?.workflow_events || [];
+
+  const latestAttemptId =
+    missionState?.latestAttemptId || missionState?.latest_attempt_id;
+
+  const latestAttemptNumber =
+    missionState?.latestAttemptNumber || missionState?.latest_attempt_number;
+
+  const mockAnswerExecutionMode =
+    missionState?.mockAnswerExecutionMode ||
+    missionState?.mock_answer_execution_mode ||
+    missionState?.executionMode ||
+    missionState?.execution_mode ||
+    'local_fallback';
+
+  const nativeFunctionAttempted =
+    missionState?.nativeFunctionAttempted ??
+    missionState?.native_function_attempted ??
+    false;
+
+  const nativeWorkflowAttempted =
+    missionState?.nativeWorkflowAttempted ??
+    missionState?.native_workflow_attempted ??
+    false;
+
+  const latestAttemptEventCount = latestAttemptId
+    ? workflowEvents.filter(
+        (event) =>
+          event?.attemptId === latestAttemptId ||
+          event?.attempt_id === latestAttemptId ||
+          event?.metadata?.attemptId === latestAttemptId ||
+          event?.metadata?.attempt_id === latestAttemptId
+      ).length
+    : 0;
+
   const expandedRecords = buildExpandedMissionRecords({
     ...missionState,
     ...(missionState?.mission ?? {}),
     candidateProfile,
-    requirements: missionState?.requirements ?? [],
-    evidenceMatches: missionState?.evidenceMatches ?? [],
-    mockAnswers: missionState?.mockAnswers ?? [],
-    workflowEvents: missionState?.workflowEvents ?? [],
-    riskFactors: missionState?.riskFactors ?? [],
-    battlePlan: missionState?.battlePlan ?? [],
-    weaknessMemory: missionState?.weaknessMemory ?? [],
+    requirements:
+      missionState?.requirements ??
+      missionState?.jobRequirements ??
+      missionState?.job_requirements ??
+      [],
+    evidenceMatches:
+      missionState?.evidenceMatches ?? missionState?.evidence_matches ?? [],
+    mockAnswers,
+    workflowEvents,
+    riskFactors: missionState?.riskFactors ?? missionState?.risk_factors ?? [],
+    battlePlan: missionState?.battlePlan ?? missionState?.battle_plan ?? [],
+    weaknessMemory:
+      missionState?.weaknessMemory ?? missionState?.weakness_memory ?? [],
     practicePlan:
       missionState?.practicePlan ??
+      missionState?.practice_plan ??
       missionState?.updatedPracticePlan ??
       fallbackPracticePlan,
   });
@@ -57,7 +120,15 @@ export default function LemmaStateInspector({
     },
     {
       label: 'mock_answers',
-      count: mockAnswersCount,
+      count: mockAnswers.length || mockAnswersCount,
+    },
+    {
+      label: 'workflow_events',
+      count: workflowEvents.length || workflowEventsCount,
+    },
+    {
+      label: 'latest_attempt_events',
+      count: latestAttemptEventCount,
     },
     {
       label: 'weakness_memory',
@@ -65,38 +136,83 @@ export default function LemmaStateInspector({
     },
     {
       label: 'practice_plan_items',
-      count: expandedRecords.practice_plan_items?.length ?? 0,
+      count:
+        expandedRecords.practice_plan_items?.length ?? practicePlanCount ?? 0,
     },
     {
       label: 'mission_snapshots',
       count: expandedRecords.mission_snapshots?.length ?? 0,
     },
+  ];
+
+  const debugFields = [
     {
-      label: 'workflow_events',
-      count: workflowEventsCount,
+      label: 'latestAttemptId',
+      value: latestAttemptId,
+    },
+    {
+      label: 'latestAttemptNumber',
+      value: latestAttemptNumber,
+    },
+    {
+      label: 'mockAnswerExecutionMode',
+      value: mockAnswerExecutionMode,
+    },
+    {
+      label: 'nativeFunctionAttempted',
+      value: nativeFunctionAttempted,
+    },
+    {
+      label: 'nativeWorkflowAttempted',
+      value: nativeWorkflowAttempted,
     },
   ];
 
   return (
     <Card withBorder radius="md" p="lg">
-      <Title order={4}>State Inspector</Title>
+      <Stack gap="md">
+        <div>
+          <Title order={4}>State Inspector</Title>
 
-      <Text c="dimmed" mb="md">
-        These are the mission artifacts generated by the app workflow. In the Lemma integration path, these map to Lemma tables. localStorage remains the fallback for stable local demos.
-      </Text>
+          <Text c="dimmed" mt="xs">
+            These are the mission artifacts generated by the app workflow. In
+            the Lemma integration path, these map to Lemma tables. localStorage
+            remains the fallback for stable local demos.
+          </Text>
+        </div>
 
-      <SimpleGrid cols={{ base: 1, sm: 3 }}>
-        {counts.map(({ label, count }) => (
-          <Card key={label} withBorder>
-            <Text size="xs" c="dimmed">
-              {label}
-            </Text>
-            <Text fw={800} size="xl">
-              {count}
-            </Text>
-          </Card>
-        ))}
-      </SimpleGrid>
+        <SimpleGrid cols={{ base: 1, sm: 3 }}>
+          {counts.map(({ label, count }) => (
+            <Card key={label} withBorder>
+              <Text size="xs" c="dimmed">
+                {label}
+              </Text>
+              <Text fw={800} size="xl">
+                {count}
+              </Text>
+            </Card>
+          ))}
+        </SimpleGrid>
+
+        <div>
+          <Text fw={700} size="sm" mb="xs">
+            Latest Attempt Debug
+          </Text>
+
+          <SimpleGrid cols={{ base: 1, sm: 2, md: 3 }}>
+            {debugFields.map(({ label, value }) => (
+              <Card key={label} withBorder>
+                <Text size="xs" c="dimmed">
+                  {label}
+                </Text>
+                <Text fw={700} size="sm">
+                  {formatDebugValue(value)}
+                </Text>
+              </Card>
+            ))}
+          </SimpleGrid>
+        </div>
+      </Stack>
     </Card>
   );
 }

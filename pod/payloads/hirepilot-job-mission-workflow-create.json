@@ -1,0 +1,33 @@
+{
+  "name": "hirepilot_job_mission_evaluation",
+  "description": "Runs the HirePilot Job Mission evaluation flow after a mock interview answer is submitted.",
+  "start_type": "manual",
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "missionId": {
+        "type": "string"
+      },
+      "attemptId": {
+        "type": "string"
+      },
+      "attemptNumber": {
+        "type": "number"
+      },
+      "question": {
+        "type": "string"
+      },
+      "answerText": {
+        "type": "string"
+      },
+      "missionState": {
+        "type": "object"
+      }
+    },
+    "required": [
+      "missionId",
+      "attemptId",
+      "answerText"
+    ]
+  }
+}

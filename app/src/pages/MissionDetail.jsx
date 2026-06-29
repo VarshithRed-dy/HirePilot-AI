@@ -23,6 +23,10 @@ import {
   saveMissionToHistory,
 } from '../storage/missionHistoryStore';
 import { evaluateMockAnswer } from '../workflows/evaluateMockAnswer';
+import NativeWorkflowStatusPanel from '../components/NativeWorkflowStatusPanel';
+import WorkflowExecutionModeBadge from '../components/WorkflowExecutionModeBadge';
+
+import { features } from '../config/features';
 
 function getRequirementSourceLabel(missionState) {
   const source =
@@ -159,6 +163,7 @@ export default function MissionDetail() {
   const [lemmaSyncLoading, setLemmaSyncLoading] = useState(false);
   const [lemmaSyncResult, setLemmaSyncResult] = useState(null);
   const [lemmaSyncError, setLemmaSyncError] = useState(null);
+  const [isEvaluatingAnswer, setIsEvaluatingAnswer] = useState(false);
 
   useEffect(() => {
     if (!missionId) {
@@ -181,22 +186,27 @@ export default function MissionDetail() {
     }
   }, [missionState]);
 
-  function handleSubmitMockAnswer(answerText) {
+  async function handleSubmitMockAnswer(answerText) {
     if (!missionState) {
       return;
     }
-
-    const updatedMissionState = evaluateMockAnswer({
-      missionState,
-      answerText,
-    });
-
-    saveState(DEMO_MISSION_STORAGE_KEY, updatedMissionState);
-    saveMissionToHistory(updatedMissionState);
-
-    setMissionState(updatedMissionState);
-    setLemmaSyncResult(null);
-    setLemmaSyncError(null);
+  
+    try {
+      setIsEvaluatingAnswer(true);
+    
+      const updatedMission = await evaluateMockAnswer({
+        missionState,
+        answerText,
+        candidateProfile,
+      });
+    
+      setMissionState(updatedMission);
+      saveMissionToHistory(updatedMission);
+    } catch (error) {
+      console.error('Mock answer evaluation failed', error);
+    } finally {
+      setIsEvaluatingAnswer(false);
+    }
   }
 
   async function handleSyncToLemma() {
@@ -339,20 +349,46 @@ export default function MissionDetail() {
       <MissionSummary mission={missionState.mission} />
 
       <Alert color="blue" variant="light" title="Mission Inputs">
-        <Text size="sm">
-          Requirement Source: {getRequirementSourceLabel(missionState)}
-        </Text>
-
-        <Text size="sm">
-          Evidence Source: {getEvidenceSourceLabel(missionState)}
-        </Text>
-
-        {missionState?.extractionMode || missionState?.extraction_mode ? (
-          <Text size="xs" c="dimmed" mt={4}>
-            Extraction Mode:{' '}
-            {missionState.extractionMode || missionState.extraction_mode}
+        <Stack gap="xs">
+          <Text size="sm">
+            Requirement Source: {getRequirementSourceLabel(missionState)}
           </Text>
-        ) : null}
+
+          <Text size="sm">
+            Evidence Source: {getEvidenceSourceLabel(missionState)}
+          </Text>
+
+          <WorkflowExecutionModeBadge
+            mode={
+              missionState.mockAnswerExecutionMode ||
+              missionState.mock_answer_execution_mode ||
+              missionState.executionMode ||
+              missionState.execution_mode ||
+              'local_fallback'
+            }
+          />
+
+          {missionState?.latestAttemptNumber ||
+          missionState?.latest_attempt_number ? (
+            <Text size="xs" c="dimmed">
+              Attempt #
+              {missionState.latestAttemptNumber ||
+                missionState.latest_attempt_number}
+            </Text>
+          ) : null}
+
+          <Text size="xs" c="dimmed">
+            Latest Attempt Mode:{' '}
+            {features.latestAttemptMode ? 'Enabled' : 'Disabled'}
+          </Text>
+
+          {missionState?.extractionMode || missionState?.extraction_mode ? (
+            <Text size="xs" c="dimmed">
+              Extraction Mode:{' '}
+              {missionState.extractionMode || missionState.extraction_mode}
+            </Text>
+          ) : null}
+        </Stack>
       </Alert>
 
       <ScoreExplanation />
@@ -369,6 +405,8 @@ export default function MissionDetail() {
       <MockAnswerPanel
         feedback={missionState.feedback}
         onSubmitMockAnswer={handleSubmitMockAnswer}
+        isSubmitting={isEvaluatingAnswer}
+
       />
 
       <WeaknessMemory weaknessMemory={missionState.weaknessMemory} />
@@ -392,6 +430,8 @@ export default function MissionDetail() {
         weaknessMemoryCount={missionState.weaknessMemory?.length ?? 0}
         practicePlanCount={missionState.practicePlan?.length ?? 0}
       />
+
+      <NativeWorkflowStatusPanel missionState={missionState} /> 
 
       <WorkflowTrace workflowEvents={missionState.workflowEvents} />
     </Stack>

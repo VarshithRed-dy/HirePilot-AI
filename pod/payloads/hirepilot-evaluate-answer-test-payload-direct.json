@@ -1,0 +1,13 @@
+{
+  "missionId": "mission_demo_backend_developer",
+  "attemptId": "attempt_demo_001",
+  "attemptNumber": 1,
+  "question": "Explain how Docker Compose services communicate with each other.",
+  "answerText": "Docker Compose helps run backend, frontend, and database together.",
+  "missionState": {
+    "requirementSource": "live_job_description",
+    "evidenceSource": "candidate_evidence_matching",
+    "evidenceFitScore": 95,
+    "interviewRiskScore": 62
+  }
+}
