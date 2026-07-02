@@ -1,12 +1,12 @@
 # HirePilot AI
 
-HirePilot AI is a Lemma-powered Job Mission workflow for job-readiness, interview-risk detection, adaptive practice, and persistent career-prep tracking.
+HirePilot AI is a Lemma-powered Job Mission workflow for technical interview readiness.
 
 The core product insight is:
 
 > Evidence Fit is not the same as Interview Readiness.
 
-A candidate may have strong project evidence for a job requirement but still carry interview risk if they cannot explain that evidence clearly under pressure. HirePilot AI separates those two signals.
+A candidate may have strong project evidence for a job requirement but still carry interview risk if they cannot explain that evidence clearly under pressure. HirePilot AI separates those two signals and turns interview preparation into a structured workflow.
 
 ---
 
@@ -44,6 +44,30 @@ V2.6 — Native Lemma Function Path + Latest Attempt Mode
 
 ---
 
+## Final Demo Snapshot
+
+The final submission demo focuses on a Backend/Docker Job Mission.
+
+```text
+Role: Backend Developer
+Company: Acme AI
+Extracted requirements: 6
+Evidence Fit: 77/100
+Interview Risk: High / 77
+Execution after mock answer: Lemma Function
+Mock answer result: Weak / 42 / High risk
+Workflow events: 11
+Latest attempt events: 4
+```
+
+The demo proves the core thesis:
+
+> Evidence Fit ≠ Interview Readiness
+
+The candidate has strong Docker Compose project evidence, but the weak mock answer exposes high interview risk around Docker networking, service discovery, database hostnames, localhost vs container hostnames, and startup dependencies.
+
+---
+
 ## Problem Statement
 
 Students and early-career candidates often apply to jobs based on surface-level resume or project matches. They may have relevant projects, but they do not know which requirements they can actually defend in an interview.
@@ -69,7 +93,7 @@ HirePilot AI turns a job description into a persistent Job Mission.
 The current workflow is:
 
 ```text
-Paste Job Description
+Paste Backend/Docker Job Description
 → Extract Requirements
 → Review/Edit Requirements
 → Match Candidate Evidence
@@ -78,7 +102,7 @@ Paste Job Description
 → Calculate Evidence Fit
 → Calculate Interview Risk
 → Submit Mock Answer
-→ Evaluate Answer through V2.6 execution path
+→ Evaluate Mock Answer through Native Lemma Function path
 → Update Weakness Memory
 → Regenerate Practice Plan
 → Track Mission in Dashboard
@@ -110,6 +134,42 @@ This creates the main HirePilot AI insight:
 ```text
 Evidence Fit ≠ Interview Readiness
 ```
+
+---
+
+## Final Demo Requirement Set
+
+The final Backend/Docker demo extracts a focused and believable requirement set:
+
+```text
+FastAPI / Python backend APIs — Must-have
+SQL database design — Must-have
+Docker / Docker Compose — Important
+AWS / cloud deployment — Nice-to-have
+CI/CD pipelines — Important
+Automated testing — Important
+```
+
+The extractor intentionally avoids unsupported React or Kubernetes requirements unless the job description explicitly mentions frontend/UI/JavaScript/TypeScript or Kubernetes/k8s/cluster concepts.
+
+---
+
+## Final Demo Scores
+
+Final Backend/Docker mission state:
+
+```text
+Evidence Fit: 77/100
+Interview Risk: High
+Risk Score: 77/100
+Docker evidence: Strong
+Docker explanation risk: High
+Mock answer verdict: Weak
+Mock answer score: 42/100
+Mock answer risk: High
+```
+
+This score combination shows the product insight clearly: the candidate has enough evidence to be considered a fit, but still needs targeted practice before interviewing.
 
 ---
 
@@ -210,7 +270,16 @@ startup dependencies
 
 The hosted frontend uses a guarded execution adapter.
 
-Expected final hosted behavior:
+Expected hosted behavior before mock-answer submission:
+
+```text
+Execution: Not Evaluated Yet
+Function attempted: No
+Workflow attempted: No
+Latest Attempt Mode: Enabled
+```
+
+Expected hosted behavior after submitting the weak Docker answer:
 
 ```text
 Execution: Lemma Function
@@ -218,6 +287,7 @@ Attempt #1
 Function attempted: Yes
 Workflow attempted: No
 Latest Attempt Mode: Enabled
+Mock answer result: Weak / 42 / High risk
 ```
 
 If the native function path is unavailable due to browser auth, CORS, SDK runtime, or workflow constraints, the app uses local deterministic fallback. This fallback is intentional and keeps the demo stable.
@@ -242,7 +312,7 @@ Expected clean state:
 
 ```text
 mock_answers: 1
-workflow_events: about 11
+workflow_events: 11
 latest_attempt_events: 4
 ```
 
@@ -250,11 +320,11 @@ This keeps the demo clean and makes the workflow trace easier to understand.
 
 ---
 
-## V2.5 — Candidate Evidence Matching
+## Candidate Evidence Matching Layer
 
-V2.5 replaced the earlier placeholder evidence mapping with deterministic Candidate Evidence Matching.
+HirePilot uses deterministic Candidate Evidence Matching to compare extracted job requirements against a structured candidate evidence library.
 
-After requirements are extracted from a pasted job description, HirePilot compares each requirement against a structured candidate evidence library and generates reviewable evidence matches.
+After requirements are extracted from a pasted job description, HirePilot compares each requirement against candidate evidence and generates reviewable evidence matches.
 
 Each evidence match includes:
 
@@ -285,7 +355,9 @@ Evidence Fit + Interview Risk
 
 ## Candidate Evidence Library
 
-The candidate evidence library currently includes structured project/evidence items such as:
+The candidate evidence library includes structured project/evidence items. Not every evidence item is used in the final Backend/Docker demo; the matcher selects only evidence relevant to the extracted requirements.
+
+Current evidence items include:
 
 ```text
 Inventory and Finance API projects
@@ -536,31 +608,31 @@ Strong direct payload → COMPLETED / Strong / 88 / Low
 
 ## Demo Flow
 
-Recommended demo:
+Recommended final demo:
 
 ```text
-1. Open hosted app
-2. Paste a backend developer job description
-3. Extract requirements
-4. Review/edit requirements
-5. Match candidate evidence
-6. Review/edit evidence matches
-7. Create Job Mission
-8. Show Requirement Source: Live Job Description
-9. Show Evidence Source: Candidate Evidence Matching
-10. Show Native Lemma Function: CLI Verified
-11. Show Evidence Fit
-12. Show Interview Risk
-13. Submit weak Docker Compose answer once
+1. Open the hosted Lemma app
+2. Create a Backend/Docker Job Mission
+3. Use the sample backend job description
+4. Extract 6 requirements
+5. Review the clean requirement set
+6. Match candidate evidence
+7. Show Docker evidence as Strong but interview risk as High
+8. Create Job Mission
+9. Show Evidence Fit: 77/100
+10. Show Interview Risk: High / 77
+11. Show Execution: Not Evaluated Yet before answering
+12. Show Native Lemma Function: CLI Verified
+13. Submit the weak Docker Compose answer once
 14. Show Execution: Lemma Function
-15. Show weakness memory update
-16. Show updated practice plan
-17. Show Latest Attempt Mode
-18. Show Workflow Trace
-19. Show State Inspector
-20. Open dashboard
-21. Sync to Lemma
-22. Repeat sync and show no duplicate creates
+15. Show Weak / 42 / High risk
+16. Show missing Docker concepts
+17. Show Weakness Memory update
+18. Show updated Practice Plan
+19. Show Workflow Trace with 11 events
+20. Show State Inspector counts
+21. Sync schema-safe artifacts to Lemma
+22. Return to Dashboard
 ```
 
 Weak mock answer:
@@ -572,43 +644,14 @@ Docker Compose helps run backend, frontend, and database together.
 Expected feedback:
 
 ```text
-Missing internal Docker network
-Missing service discovery by service name
-Missing database hostname explanation
-Missing localhost vs container hostname explanation
-Missing health checks/startup dependency
-```
+Weak / 42 / High risk
 
----
-
-## Demo Recording Notes
-
-For the cleanest final demo:
-
-```text
-Reset Demo State
-Clear mission history if needed
-Create one fresh Job Mission
-Submit the mock answer once
-Show Latest Attempt Mode
-Show Native Lemma Function: CLI Verified
-Show Execution: Lemma Function
-Show sync result
-```
-
-Target clean State Inspector:
-
-```text
-job_requirements: 8
-evidence_matches: 8
-risk_factors: 8
-battle_plan_items: 5
-mock_answers: 1
-workflow_events: about 11
-latest_attempt_events: 4
-weakness_memory: 3
-practice_plan_items: 3 to 5
-mission_snapshots: 1
+Missing concepts:
+- Internal Docker Network
+- Service Discovery by Service Name
+- Database Service Hostname
+- Localhost vs Container Hostname
+- Startup Dependencies and Health Checks
 ```
 
 ---

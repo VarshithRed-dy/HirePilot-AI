@@ -1,13 +1,18 @@
 import { Alert, Card, Group, Stack, Text, Badge } from '@mantine/core';
 import { IconInfoCircle, IconRoute } from '@tabler/icons-react';
 
+import {
+  getDisplayExecutionMode,
+  getExecutionModeLabel,
+  getExecutionStatusLabel,
+  wasNativeFunctionAttempted,
+  wasNativeWorkflowAttempted,
+} from '../utils/executionModeUtils';
+
 export default function NativeWorkflowStatusPanel({ missionState = {} }) {
-  const executionMode =
-    missionState.mockAnswerExecutionMode ||
-    missionState.mock_answer_execution_mode ||
-    missionState.executionMode ||
-    missionState.execution_mode ||
-    'local_fallback';
+  const executionMode = getDisplayExecutionMode(missionState);
+  const executionLabel = getExecutionModeLabel(executionMode);
+  const statusLabel = getExecutionStatusLabel(executionMode);
 
   const latestAttemptId =
     missionState.latestAttemptId ||
@@ -19,15 +24,8 @@ export default function NativeWorkflowStatusPanel({ missionState = {} }) {
     missionState.latest_attempt_number ||
     null;
 
-  const nativeFunctionAttempted =
-    missionState.nativeFunctionAttempted ||
-    missionState.native_function_attempted ||
-    false;
-
-  const nativeWorkflowAttempted =
-    missionState.nativeWorkflowAttempted ||
-    missionState.native_workflow_attempted ||
-    false;
+  const nativeFunctionAttempted = wasNativeFunctionAttempted(missionState);
+  const nativeWorkflowAttempted = wasNativeWorkflowAttempted(missionState);
 
   return (
     <Card withBorder radius="lg" p="lg">
@@ -36,22 +34,28 @@ export default function NativeWorkflowStatusPanel({ missionState = {} }) {
           <div>
             <Text fw={700}>V2.6 Execution Path</Text>
             <Text size="sm" c="dimmed">
-              Shows whether the latest mock-answer evaluation used local fallback,
-              a Lemma function, or a Lemma workflow path.
+              Shows whether the latest mock-answer evaluation is waiting,
+              used a Lemma function, a Lemma workflow, or guarded fallback.
             </Text>
           </div>
 
           <Badge variant="light" leftSection={<IconRoute size={14} />}>
-            {executionMode}
+            {executionLabel}
           </Badge>
         </Group>
 
-        <Group gap="xs">
-          <Badge variant="light">
-            Attempt #{latestAttemptNumber || 1}
-          </Badge>
+        <Text size="sm" c="dimmed">
+          Status: {statusLabel}
+        </Text>
 
-          {latestAttemptId && (
+        <Group gap="xs">
+          {executionMode !== 'not_evaluated' && latestAttemptNumber && (
+            <Badge variant="light">
+              Attempt #{latestAttemptNumber}
+            </Badge>
+          )}
+
+          {executionMode !== 'not_evaluated' && latestAttemptId && (
             <Badge variant="light">
               {latestAttemptId}
             </Badge>
@@ -66,10 +70,30 @@ export default function NativeWorkflowStatusPanel({ missionState = {} }) {
           </Badge>
         </Group>
 
+        {executionMode === 'not_evaluated' && (
+          <Alert variant="light" icon={<IconInfoCircle size={16} />}>
+            Submit a mock answer to run the evaluation path.
+          </Alert>
+        )}
+
+        {executionMode === 'lemma_function' && (
+          <Alert variant="light" icon={<IconInfoCircle size={16} />}>
+            The latest mock-answer attempt ran through the native Lemma
+            function path.
+          </Alert>
+        )}
+
+        {executionMode === 'lemma_workflow' && (
+          <Alert variant="light" icon={<IconInfoCircle size={16} />}>
+            The latest mock-answer attempt ran through the native Lemma
+            workflow path.
+          </Alert>
+        )}
+
         {executionMode === 'local_fallback' && (
           <Alert variant="light" icon={<IconInfoCircle size={16} />}>
-            Local deterministic fallback is active. This keeps the demo stable
-            even if the native Lemma function/workflow path is unavailable.
+            Local deterministic fallback handled the latest attempt. The native
+            Lemma function remains CLI verified.
           </Alert>
         )}
       </Stack>

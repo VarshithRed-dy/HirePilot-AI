@@ -10,8 +10,9 @@ import {
   Title,
 } from '@mantine/core';
 import { useState } from 'react';
+import { humanizeConcept } from '../utils/conceptLabels';
 
-const defaultWeakAnswer =
+const sampleWeakAnswer =
   'Docker Compose helps run backend, frontend, and database together.';
 
 function firstArray(...values) {
@@ -24,8 +25,10 @@ function firstValue(...values) {
   );
 }
 
-function formatConcept(value) {
-  return String(value || '').replace(/_/g, ' ');
+function formatLabel(value) {
+  return String(value || '')
+    .replace(/_/g, ' ')
+    .replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
 export default function MockAnswerPanel({
@@ -33,7 +36,7 @@ export default function MockAnswerPanel({
   onSubmitMockAnswer,
   isSubmitting = false,
 }) {
-  const [answerText, setAnswerText] = useState(defaultWeakAnswer);
+  const [answerText, setAnswerText] = useState('');
 
   const score = firstValue(
     feedback?.score,
@@ -98,6 +101,8 @@ export default function MockAnswerPanel({
     ''
   );
 
+  const canSubmit = answerText.trim().length > 0 && !isSubmitting;
+
   return (
     <Card withBorder radius="md" p="lg">
       <Title order={4}>Mock Answer Feedback</Title>
@@ -113,19 +118,29 @@ export default function MockAnswerPanel({
       <Textarea
         mt="md"
         label="Mock Answer"
+        placeholder="Type your answer or use the sample response."
         value={answerText}
         onChange={(event) => setAnswerText(event.currentTarget.value)}
         minRows={4}
       />
 
-      <Button
-        mt="md"
-        onClick={() => onSubmitMockAnswer(answerText)}
-        loading={isSubmitting}
-        disabled={isSubmitting}
-      >
-        Submit Mock Answer
-      </Button>
+      <Group mt="md">
+        <Button
+          variant="light"
+          onClick={() => setAnswerText(sampleWeakAnswer)}
+          disabled={isSubmitting}
+        >
+          Use sample response
+        </Button>
+
+        <Button
+          onClick={() => onSubmitMockAnswer(answerText)}
+          loading={isSubmitting}
+          disabled={!canSubmit}
+        >
+          Submit Mock Answer
+        </Button>
+      </Group>
 
       {feedback && (
         <Stack mt="lg" gap="md">
@@ -133,7 +148,7 @@ export default function MockAnswerPanel({
             <Group gap="xs">
               {verdict ? (
                 <Badge variant="light">
-                  {formatConcept(verdict)}
+                  {formatLabel(verdict)}
                 </Badge>
               ) : null}
 
@@ -145,7 +160,7 @@ export default function MockAnswerPanel({
 
               {riskLevel ? (
                 <Badge variant="light">
-                  Risk: {formatConcept(riskLevel)}
+                  Risk: {formatLabel(riskLevel)}
                 </Badge>
               ) : null}
 
@@ -161,9 +176,11 @@ export default function MockAnswerPanel({
             <Badge>
               Clarity: {clarityScore ?? '—'}/10
             </Badge>
+
             <Badge>
               Technical: {technicalScore ?? '—'}/10
             </Badge>
+
             <Badge>
               Specificity: {specificityScore ?? '—'}/10
             </Badge>
@@ -175,7 +192,7 @@ export default function MockAnswerPanel({
               <List>
                 {missingPoints.map((point, index) => (
                   <List.Item key={`${point}-${index}`}>
-                    {formatConcept(point)}
+                    {humanizeConcept(point)}
                   </List.Item>
                 ))}
               </List>
@@ -188,7 +205,7 @@ export default function MockAnswerPanel({
               <List>
                 {coveredConcepts.map((point, index) => (
                   <List.Item key={`${point}-${index}`}>
-                    {formatConcept(point)}
+                    {humanizeConcept(point)}
                   </List.Item>
                 ))}
               </List>

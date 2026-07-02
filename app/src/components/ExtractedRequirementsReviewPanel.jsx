@@ -32,20 +32,23 @@ export default function ExtractedRequirementsReviewPanel({
   const addRequirement = () => {
     setRequirements((current) => {
       const safeCurrent = Array.isArray(current) ? current : [];
+      const timestamp = Date.now();
 
       return [
         ...safeCurrent,
         {
           id: `req_custom_${safeCurrent.length + 1}`,
-          external_requirement_id: `req_custom_${Date.now()}`,
+          external_requirement_id: `req_custom_${timestamp}`,
           title: 'New requirement',
           description: '',
           category: 'General',
           importance: 'Important',
           keywords: [],
           interviewProbe: '',
+          interview_probe: '',
           source: 'manual_review',
           extractionConfidence: 0.7,
+          extraction_confidence: 0.7,
         },
       ];
     });
@@ -63,7 +66,7 @@ export default function ExtractedRequirementsReviewPanel({
 
           <Text size="sm" c="dimmed" mt={4}>
             {extractionResult?.reason ||
-              'Review and edit requirements before creating the mission.'}
+              'Review and edit requirements before matching candidate evidence.'}
           </Text>
         </div>
 
@@ -90,7 +93,7 @@ export default function ExtractedRequirementsReviewPanel({
           <Button
             onClick={onCreateMission}
             loading={isCreating}
-            disabled={safeRequirements.length === 0}
+            disabled={safeRequirements.length === 0 || isCreating}
           >
             {createButtonLabel}
           </Button>

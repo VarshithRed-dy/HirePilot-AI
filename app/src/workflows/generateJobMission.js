@@ -17,6 +17,8 @@ import { DEFAULT_CANDIDATE_EVIDENCE } from '../evidence/candidateEvidenceLibrary
 import { matchCandidateEvidence } from '../evidence/matchCandidateEvidence';
 import { saveMissionToHistory } from '../storage/missionHistoryStore';
 
+import { cleanMatchedKeywords } from '../utils/keywordUtils';
+
 function createId(prefix) {
   if (globalThis.crypto?.randomUUID) {
     return `${prefix}_${globalThis.crypto.randomUUID()}`;
@@ -443,10 +445,11 @@ function normalizeEvidenceMatch(match, requirement, index, evidenceSource) {
     match?.reason ||
     'Candidate should prepare a clear project-specific explanation for this requirement.';
 
-  const matchedKeywords =
+  const matchedKeywords = cleanMatchedKeywords(
     match?.matchedKeywords ||
-    match?.matched_keywords ||
-    [];
+      match?.matched_keywords ||
+      []
+  );
 
   return {
     ...match,
@@ -962,7 +965,7 @@ export function generateJobMission({
         ? 'candidate_evidence_matched'
         : 'evidence_matched',
       summary: hasLiveRequirements
-        ? 'Matched extracted requirements against the candidate evidence library using V2.5 deterministic evidence matching.'
+        ? 'Matched extracted job requirements against structured candidate evidence.'
         : 'Matched candidate projects and skills to seeded job requirements.',
       artifactTable: 'evidence_matches',
       artifactRecordId: missionId,

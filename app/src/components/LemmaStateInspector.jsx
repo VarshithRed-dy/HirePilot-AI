@@ -1,5 +1,11 @@
 import { Card, SimpleGrid, Stack, Text, Title } from '@mantine/core';
 import { buildExpandedMissionRecords } from '../lemma/buildExpandedMissionRecords';
+import {
+  getDisplayExecutionMode,
+  getExecutionModeLabel,
+  wasNativeFunctionAttempted,
+  wasNativeWorkflowAttempted,
+} from '../utils/executionModeUtils';
 
 const fallbackPracticePlan = [
   'Explain Docker Compose service discovery.',
@@ -56,22 +62,11 @@ export default function LemmaStateInspector({
   const latestAttemptNumber =
     missionState?.latestAttemptNumber || missionState?.latest_attempt_number;
 
-  const mockAnswerExecutionMode =
-    missionState?.mockAnswerExecutionMode ||
-    missionState?.mock_answer_execution_mode ||
-    missionState?.executionMode ||
-    missionState?.execution_mode ||
-    'local_fallback';
+  const displayExecutionMode = getDisplayExecutionMode(missionState);
+  const displayExecutionLabel = getExecutionModeLabel(displayExecutionMode);
 
-  const nativeFunctionAttempted =
-    missionState?.nativeFunctionAttempted ??
-    missionState?.native_function_attempted ??
-    false;
-
-  const nativeWorkflowAttempted =
-    missionState?.nativeWorkflowAttempted ??
-    missionState?.native_workflow_attempted ??
-    false;
+  const nativeFunctionAttempted = wasNativeFunctionAttempted(missionState);
+  const nativeWorkflowAttempted = wasNativeWorkflowAttempted(missionState);
 
   const latestAttemptEventCount = latestAttemptId
     ? workflowEvents.filter(
@@ -179,8 +174,12 @@ export default function LemmaStateInspector({
       value: latestAttemptNumber,
     },
     {
+      label: 'execution',
+      value: displayExecutionLabel,
+    },
+    {
       label: 'mockAnswerExecutionMode',
-      value: mockAnswerExecutionMode,
+      value: displayExecutionMode,
     },
     {
       label: 'nativeFunctionAttempted',

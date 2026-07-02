@@ -5,7 +5,10 @@ export default function JobDescriptionInputPanel({
   setJobDescription,
   onExtract,
   isExtracting,
+  onUseSampleJob,
 }) {
+  const canExtract = jobDescription.trim().length > 0 && !isExtracting;
+
   return (
     <Card withBorder radius="md" padding="lg">
       <Stack gap="md">
@@ -21,21 +24,33 @@ export default function JobDescriptionInputPanel({
           autosize
           value={jobDescription}
           onChange={(event) => setJobDescription(event.currentTarget.value)}
-          placeholder="Paste the job description here..."
+          placeholder="Paste a job description with responsibilities, required skills, and preferred qualifications."
         />
 
-        <Group justify="space-between">
+        <Group justify="space-between" align="center">
           <Text size="xs" c="dimmed">
             Tip: Include responsibilities, required skills, and preferred qualifications.
           </Text>
 
-          <Button
-            onClick={onExtract}
-            loading={isExtracting}
-            disabled={!jobDescription.trim()}
-          >
-            Extract Requirements
-          </Button>
+          <Group gap="sm">
+            {onUseSampleJob ? (
+              <Button
+                variant="light"
+                onClick={onUseSampleJob}
+                disabled={isExtracting}
+              >
+                Use sample backend job
+              </Button>
+            ) : null}
+
+            <Button
+              onClick={onExtract}
+              loading={isExtracting}
+              disabled={!canExtract}
+            >
+              Extract Requirements
+            </Button>
+          </Group>
         </Group>
       </Stack>
     </Card>

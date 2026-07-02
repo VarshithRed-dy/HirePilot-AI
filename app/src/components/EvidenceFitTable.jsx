@@ -9,6 +9,37 @@ import {
   Tooltip,
 } from '@mantine/core';
 
+import { cleanMatchedKeywords } from '../utils/keywordUtils';
+
+
+function getSafeSourceSnippet(requirement = {}) {
+  const snippet =
+    requirement.sourceSnippet ||
+    requirement.source_snippet ||
+    requirement.sourceText ||
+    requirement.source_text ||
+    requirement.source ||
+    '';
+
+  const cleanSnippet = String(snippet || '').trim();
+
+  if (
+    cleanSnippet.length < 18 ||
+    cleanSnippet.startsWith(',') ||
+    cleanSnippet === '-' ||
+    cleanSnippet === '—'
+  ) {
+    return (
+      requirement.description ||
+      requirement.title ||
+      requirement.requirement ||
+      'Extracted from the job description.'
+    );
+  }
+
+  return cleanSnippet;
+}
+
 function getRequirementId(requirement) {
   return (
     requirement?.id ||
@@ -63,12 +94,7 @@ function getRequirementLabel(requirement, match) {
 }
 
 function getRequirementDescription(requirement) {
-  return (
-    requirement?.description ||
-    requirement?.sourceText ||
-    requirement?.source_text ||
-    ''
-  );
+  return requirement?.description || '';
 }
 
 function getCandidateEvidenceTitle(match) {
@@ -129,9 +155,9 @@ function getConfidence(match) {
   return Math.round(confidence * 100);
 }
 
-function getMatchedKeywords(match) {
+function getMatchedKeywords(match = {}) {
   const keywords = match?.matchedKeywords || match?.matched_keywords || [];
-  return Array.isArray(keywords) ? keywords : [];
+  return cleanMatchedKeywords(keywords);
 }
 
 function getRiskLabel(match) {
@@ -150,7 +176,7 @@ export default function EvidenceFitTable({
         <div>
           <Title order={4}>Evidence Fit Table</Title>
           <Text size="sm" c="dimmed" mt={4}>
-            V2.5 matches each job requirement against the candidate evidence library.
+          Candidate Evidence Matching compares each job requirement against structured candidate proof.
           </Text>
         </div>
 
@@ -191,11 +217,15 @@ export default function EvidenceFitTable({
                       </Text>
                     ) : null}
 
-                    {getRequirementDescription(requirement) ? (
-                      <Text size="xs" c="dimmed" lineClamp={2}>
-                        {getRequirementDescription(requirement)}
-                      </Text>
-                    ) : null}
+                  {getRequirementDescription(requirement) ? (
+                    <Text size="xs" c="dimmed" lineClamp={2}>
+                      {getRequirementDescription(requirement)}
+                    </Text>
+                  ) : null}
+
+                  <Text size="xs" c="dimmed" lineClamp={2}>
+                    Source: {getSafeSourceSnippet(requirement)}
+                  </Text>
                   </Stack>
                 </Table.Td>
 

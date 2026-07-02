@@ -155,8 +155,8 @@ export const seededWeaknessMemory = [
   {
     tag: 'docker_compose_networking',
     label: 'Docker Compose networking',
-    before: 1,
-    after: 2,
+    before: 0,
+    after: 1,
   },
   {
     tag: 'project_specificity',
@@ -199,7 +199,7 @@ export const initialWeaknessMemory = [
   {
     tag: 'docker_compose_networking',
     label: 'Docker Compose networking',
-    count: 1,
+    count: 0,
     severity: 'Medium',
   },
   {
@@ -237,7 +237,7 @@ export const initialWorkflowEvents = [
   {
     step: 'requirements_extracted',
     status: 'completed',
-    summary: 'Extracted five job requirements from the job description.',
+    summary: 'Extracted job requirements from the job description.',
   },
   {
     step: 'evidence_matched',

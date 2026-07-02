@@ -1,5 +1,45 @@
 import { DEFAULT_CANDIDATE_EVIDENCE } from './candidateEvidenceLibrary';
 
+const STOP_WORDS = new Set([
+  'a',
+  'an',
+  'and',
+  'are',
+  'as',
+  'at',
+  'be',
+  'by',
+  'for',
+  'from',
+  'in',
+  'is',
+  'it',
+  'of',
+  'on',
+  'or',
+  'the',
+  'to',
+  'use',
+  'using',
+  'with',
+  'work',
+  'working',
+  'learn',
+  'end',
+  'local',
+  'software',
+  'hands',
+  'candidate',
+  'understand',
+  'role',
+  'requires',
+  'experience',
+  'important',
+  'preferred',
+  'familiarity',
+  'reliable',
+]);
+
 function normalize(value) {
   return String(value || '').toLowerCase();
 }
@@ -8,27 +48,13 @@ function toWords(value) {
   return normalize(value)
     .split(/[^a-z0-9+#.]+/)
     .map((word) => word.trim())
-    .filter(Boolean);
+    .filter(Boolean)
+    .filter((word) => word.length > 1)
+    .filter((word) => !STOP_WORDS.has(word));
 }
 
 function unique(values) {
   return [...new Set(values.filter(Boolean))];
-}
-
-function getRequirementKeywords(requirement) {
-  const rawKeywords = Array.isArray(requirement?.keywords)
-    ? requirement.keywords
-    : typeof requirement?.keywords_json === 'string'
-      ? safeParseJson(requirement.keywords_json, [])
-      : [];
-
-  return unique([
-    ...rawKeywords,
-    ...toWords(requirement?.title),
-    ...toWords(requirement?.requirement),
-    ...toWords(requirement?.description),
-    ...toWords(requirement?.category),
-  ]);
 }
 
 function safeParseJson(value, fallback) {
@@ -39,22 +65,63 @@ function safeParseJson(value, fallback) {
   }
 }
 
+function clampConfidence(value, maxValue) {
+  const numberValue = Number(value);
+
+  if (Number.isNaN(numberValue)) {
+    return maxValue;
+  }
+
+  return Math.min(numberValue, maxValue);
+}
+
+function getRequirementKeywords(requirement) {
+  const rawKeywords = Array.isArray(requirement?.keywords)
+    ? requirement.keywords
+    : typeof requirement?.keywords_json === 'string'
+      ? safeParseJson(requirement.keywords_json, [])
+      : [];
+
+  return unique([
+    ...rawKeywords.map(normalize),
+    ...toWords(requirement?.title),
+    ...toWords(requirement?.requirement),
+    ...toWords(requirement?.description),
+    ...toWords(requirement?.category),
+  ]).filter((keyword) => keyword.length > 1 && !STOP_WORDS.has(keyword));
+}
+
+function cleanMatchedKeywords(keywords = []) {
+  return unique(
+    (Array.isArray(keywords) ? keywords : [])
+      .map((keyword) => normalize(keyword).trim())
+      .filter(Boolean)
+      .filter((keyword) => keyword.length > 1)
+      .filter((keyword) => !STOP_WORDS.has(keyword))
+  );
+}
+
 function scoreEvidence(requirement, evidence) {
   const requirementKeywords = getRequirementKeywords(requirement);
+
   const evidenceKeywords = unique([
-    ...(evidence.skills || []),
-    ...(evidence.categories || []),
+    ...(evidence.skills || []).map(normalize),
+    ...(evidence.categories || []).map(normalize),
     ...toWords(evidence.title),
     ...toWords(evidence.summary),
-  ]).map(normalize);
+  ]).filter((keyword) => keyword.length > 1 && !STOP_WORDS.has(keyword));
 
   const matches = requirementKeywords.filter((keyword) =>
-    evidenceKeywords.some(
-      (evidenceKeyword) =>
-        evidenceKeyword === normalize(keyword) ||
-        evidenceKeyword.includes(normalize(keyword)) ||
-        normalize(keyword).includes(evidenceKeyword)
-    )
+    evidenceKeywords.some((evidenceKeyword) => {
+      const normalizedKeyword = normalize(keyword);
+      const normalizedEvidenceKeyword = normalize(evidenceKeyword);
+
+      return (
+        normalizedEvidenceKeyword === normalizedKeyword ||
+        normalizedEvidenceKeyword.includes(normalizedKeyword) ||
+        normalizedKeyword.includes(normalizedEvidenceKeyword)
+      );
+    })
   );
 
   const categoryMatch =
@@ -71,26 +138,64 @@ function scoreEvidence(requirement, evidence) {
 
   return {
     score,
-    matches: unique(matches),
+    matches: cleanMatchedKeywords(matches),
     categoryMatch,
   };
 }
 
 function verdictFromScore(score, evidence) {
-  if (evidence?.strength === 'Missing') return 'Missing';
-  if (score >= 45) return 'Strong';
-  if (score >= 20) return 'Partial';
+  if (evidence?.strength === 'Missing') {
+    return 'Missing';
+  }
+
+  // Important: partial evidence should not become Strong only because
+  // keyword overlap is high.
+  if (evidence?.strength === 'Partial') {
+    return score >= 20 ? 'Partial' : 'Missing';
+  }
+
+  if (score >= 45) {
+    return 'Strong';
+  }
+
+  if (score >= 20) {
+    return 'Partial';
+  }
+
   return 'Missing';
 }
 
-function confidenceFromScore(score) {
-  if (score >= 60) return 0.9;
-  if (score >= 45) return 0.82;
-  if (score >= 20) return 0.65;
+function confidenceFromScore(score, evidence) {
+  // Return decimals because the UI displays confidence as value * 100.
+  // 0.9 -> 90%, not 9000%.
+  if (evidence?.strength === 'Missing') {
+    return 0.9;
+  }
+
+  if (evidence?.strength === 'Partial') {
+    if (score >= 20) {
+      return 0.65;
+    }
+
+    return 0.45;
+  }
+
+  if (score >= 60) {
+    return 0.9;
+  }
+
+  if (score >= 45) {
+    return 0.82;
+  }
+
+  if (score >= 20) {
+    return 0.65;
+  }
+
   return 0.45;
 }
 
-function buildRiskForMatch(requirement, evidence, verdict, scoreResult) {
+function buildRiskForMatch(requirement, evidence, verdict) {
   const text = `${requirement?.title || ''} ${requirement?.description || ''} ${
     requirement?.category || ''
   } ${(requirement?.keywords || []).join(' ')}`.toLowerCase();
@@ -136,6 +241,128 @@ function buildRiskForMatch(requirement, evidence, verdict, scoreResult) {
   };
 }
 
+function getEvidenceTextFromMatch(match = {}) {
+  const evidenceTitle = normalize(
+    match.evidenceTitle ||
+      match.evidence_title ||
+      match.candidateEvidence?.title ||
+      match.candidate_evidence?.title
+  );
+
+  const evidenceSummary = normalize(
+    match.evidenceSummary ||
+      match.evidence_summary ||
+      match.candidateEvidence?.summary ||
+      match.candidate_evidence?.summary
+  );
+
+  return `${evidenceTitle} ${evidenceSummary}`;
+}
+
+function calibrateEvidenceMatch(match = {}, requirement = {}) {
+  const title = normalize(
+    requirement.title ||
+      requirement.requirement ||
+      match.requirementTitle ||
+      match.requirement_title
+  );
+
+  const evidenceText = getEvidenceTextFromMatch(match);
+
+  if (
+    title.includes('ci/cd') ||
+    title.includes('pipeline') ||
+    title.includes('pipelines')
+  ) {
+    const hasExactPipelineEvidence =
+      evidenceText.includes('ci/cd') ||
+      evidenceText.includes('pipeline') ||
+      evidenceText.includes('github actions') ||
+      evidenceText.includes('jenkins') ||
+      evidenceText.includes('deployment workflow');
+
+    if (!hasExactPipelineEvidence) {
+      return {
+        ...match,
+        verdict: 'Partial',
+        evidenceVerdict: 'Partial',
+        evidence_verdict: 'Partial',
+        confidence: clampConfidence(match.confidence, 0.65),
+        riskLevel: 'Medium',
+        risk_level: 'Medium',
+        riskScore: 58,
+        risk_score: 58,
+        riskReason:
+          'Candidate has related engineering or deployment experience, but no strong CI/CD pipeline evidence was captured.',
+        risk_reason:
+          'Candidate has related engineering or deployment experience, but no strong CI/CD pipeline evidence was captured.',
+        interviewRiskReason:
+          'Candidate should prepare a clear CI/CD example covering automated checks, pipeline stages, and deployment flow.',
+        interview_risk_reason:
+          'Candidate should prepare a clear CI/CD example covering automated checks, pipeline stages, and deployment flow.',
+      };
+    }
+  }
+
+  if (title.includes('testing') || title.includes('automated testing')) {
+    const hasExactTestingEvidence =
+      evidenceText.includes('testing') ||
+      evidenceText.includes('test cases') ||
+      evidenceText.includes('unit test') ||
+      evidenceText.includes('integration test') ||
+      evidenceText.includes('validation') ||
+      evidenceText.includes('regression');
+
+    if (!hasExactTestingEvidence) {
+      return {
+        ...match,
+        verdict: 'Partial',
+        evidenceVerdict: 'Partial',
+        evidence_verdict: 'Partial',
+        confidence: clampConfidence(match.confidence, 0.65),
+        riskLevel: 'Medium',
+        risk_level: 'Medium',
+        riskScore: 58,
+        risk_score: 58,
+        riskReason:
+          'Candidate has related project experience, but should prepare a stronger testing-specific explanation.',
+        risk_reason:
+          'Candidate has related project experience, but should prepare a stronger testing-specific explanation.',
+        interviewRiskReason:
+          'Candidate should prepare examples of unit tests, integration tests, regression checks, and API test coverage.',
+        interview_risk_reason:
+          'Candidate should prepare examples of unit tests, integration tests, regression checks, and API test coverage.',
+      };
+    }
+
+    // Even when testing evidence exists, keep it Partial if the source evidence
+    // is only marked Partial in the candidate evidence library.
+    if (match.sourceEvidenceStrength === 'Partial') {
+      return {
+        ...match,
+        verdict: 'Partial',
+        evidenceVerdict: 'Partial',
+        evidence_verdict: 'Partial',
+        confidence: clampConfidence(match.confidence, 0.65),
+        riskLevel: 'Medium',
+        risk_level: 'Medium',
+        riskScore: 58,
+        risk_score: 58,
+        riskReason:
+          'Candidate has testing and validation evidence, but should prepare a more detailed testing strategy explanation.',
+        risk_reason:
+          'Candidate has testing and validation evidence, but should prepare a more detailed testing strategy explanation.',
+        interviewRiskReason:
+          'Candidate should prepare examples of unit tests, integration tests, regression checks, and API test coverage.',
+        interview_risk_reason:
+          'Candidate should prepare examples of unit tests, integration tests, regression checks, and API test coverage.',
+      };
+    }
+  }
+
+  return match;
+}
+
 export function matchCandidateEvidence({
   requirements,
   candidateEvidence = DEFAULT_CANDIDATE_EVIDENCE,
@@ -152,8 +379,8 @@ export function matchCandidateEvidence({
     const bestEvidence = best?.evidence || DEFAULT_CANDIDATE_EVIDENCE[0];
 
     const verdict = verdictFromScore(best?.score || 0, bestEvidence);
-    const confidence = confidenceFromScore(best?.score || 0);
-    const risk = buildRiskForMatch(requirement, bestEvidence, verdict, best);
+    const confidence = confidenceFromScore(best?.score || 0, bestEvidence);
+    const risk = buildRiskForMatch(requirement, bestEvidence, verdict);
 
     const externalRequirementId =
       requirement.external_requirement_id ||
@@ -161,28 +388,74 @@ export function matchCandidateEvidence({
       requirement.id ||
       `req_${index + 1}`;
 
-    return {
+    const matchedKeywords = cleanMatchedKeywords(best?.matches || []);
+
+    const requirementTitle =
+      requirement.title ||
+      requirement.requirement ||
+      requirement.description ||
+      `Requirement ${index + 1}`;
+
+    const baseMatch = {
       external_evidence_id: `evidence_${externalRequirementId}_${bestEvidence.id}`,
       external_requirement_id: externalRequirementId,
+
       requirementId: externalRequirementId,
-      requirementTitle:
-        requirement.title ||
-        requirement.requirement ||
-        requirement.description ||
-        `Requirement ${index + 1}`,
+      requirement_id: externalRequirementId,
+
+      requirementTitle,
+      requirement_title: requirementTitle,
+
       verdict,
+      evidenceVerdict: verdict,
+      evidence_verdict: verdict,
+
       evidenceInventoryId: bestEvidence.id,
+      evidence_inventory_id: bestEvidence.id,
+
       evidenceTitle: bestEvidence.title,
+      evidence_title: bestEvidence.title,
+
       evidenceSummary: bestEvidence.summary,
+      evidence_summary: bestEvidence.summary,
+
+      sourceEvidenceStrength: bestEvidence.strength,
+      source_evidence_strength: bestEvidence.strength,
+
       confidence,
-      matchedKeywords: best?.matches || [],
-      matched_keywords: best?.matches || [],
+
+      matchedKeywords,
+      matched_keywords: matchedKeywords,
+
       tags: unique([...(bestEvidence.skills || []), ...(risk.tags || [])]),
       source: 'candidate_evidence_matching',
+
       riskLevel: risk.riskLevel,
+      risk_level: risk.riskLevel,
+
       riskScore: risk.riskScore,
+      risk_score: risk.riskScore,
+
       riskReason: risk.riskReason,
+      risk_reason: risk.riskReason,
+
       interviewRiskReason: risk.riskReason,
+      interview_risk_reason: risk.riskReason,
+    };
+
+    const calibratedMatch = calibrateEvidenceMatch(baseMatch, requirement);
+
+    const finalMatchedKeywords = cleanMatchedKeywords(
+      calibratedMatch.matchedKeywords ||
+        calibratedMatch.matched_keywords ||
+        matchedKeywords
+    );
+
+    return {
+      ...calibratedMatch,
+      confidence: calibratedMatch.confidence,
+      matchedKeywords: finalMatchedKeywords,
+      matched_keywords: finalMatchedKeywords,
     };
   });
 }

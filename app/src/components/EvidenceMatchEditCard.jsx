@@ -8,17 +8,21 @@ import {
     Textarea,
     TextInput,
   } from '@mantine/core';
+
+  import { cleanMatchedKeywords } from '../utils/keywordUtils';
   
   export default function EvidenceMatchEditCard({
     match = {},
     index,
     onChange,
   }) {
-    const matchedKeywords = Array.isArray(match?.matchedKeywords)
-      ? match.matchedKeywords
-      : Array.isArray(match?.matched_keywords)
-        ? match.matched_keywords
-        : [];
+    const matchedKeywords = cleanMatchedKeywords(
+        Array.isArray(match?.matchedKeywords)
+          ? match.matchedKeywords
+          : Array.isArray(match?.matched_keywords)
+            ? match.matched_keywords
+            : []
+      );
   
     const update = (field, value) => {
       onChange(index, {

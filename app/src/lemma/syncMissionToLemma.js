@@ -288,7 +288,7 @@ function mapEvidenceMatch(match, missionId, index = 0) {
     external_mission_id: missionId,
     external_requirement_id: externalRequirementId,
 
-    // Keep this schema-safe. Do not send unsupported V2.5-only columns.
+    // Keep this schema-safe. Do not send unsupported rich evidence-matching or latest-attempt fields.
     candidate_evidence: evidenceTitle,
     verdict: match.verdict || '',
     reason,

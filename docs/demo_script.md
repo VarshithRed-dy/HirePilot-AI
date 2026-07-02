@@ -1,339 +1,194 @@
-# HirePilot AI — Demo Script
+# HirePilot AI — Final 3-Minute Demo Script
 
-## 3-Minute Demo Script
+## Opening — 15 seconds
 
-### Opening — 15 seconds
+Hi, this is HirePilot AI, a Lemma-powered Job Mission workflow for technical interview readiness.
 
-Hi, this is HirePilot AI, a Lemma-powered Job Mission workflow for interview readiness.
+The core idea is simple:
 
-The main idea is simple:
-
-```text
 Evidence Fit is not the same as Interview Readiness.
-```
 
-A candidate may have strong project evidence for a job requirement, but still fail the interview if they cannot explain that evidence clearly under pressure.
-
----
-
-### Step 1 — Paste Job Description — 25 seconds
-
-I start by pasting a Backend Developer job description.
-
-HirePilot extracts structured requirements from the JD, such as:
-
-```text
-FastAPI / Python backend APIs
-SQL database design
-Docker / Docker Compose
-AWS / cloud deployment
-CI/CD pipelines
-Automated testing
-Kubernetes deployment
-React frontend development
-```
-
-The important part is that the requirements are not hidden inside a paragraph anymore. They become reviewable mission inputs.
+A candidate may have strong project evidence for a job requirement, but still be high-risk if they cannot explain that evidence clearly under interview pressure.
 
 ---
 
-### Step 2 — Review Requirements — 20 seconds
+## Step 1 — Create Backend/Docker Job Mission — 25 seconds
+
+I start by creating a Backend Developer Job Mission.
+
+HirePilot extracts a focused set of structured requirements from the job description:
+
+* FastAPI / Python backend APIs
+* SQL database design
+* Docker / Docker Compose
+* AWS / cloud deployment
+* CI/CD pipelines
+* Automated testing
+
+The important part is that these requirements are no longer buried inside a paragraph. They become reviewable mission inputs.
+
+---
+
+## Step 2 — Review Requirements — 20 seconds
 
 Before creating the mission, the user can review and edit the extracted requirements.
 
-This keeps the workflow human-in-the-loop.
+The workflow stays human-in-the-loop. The user can edit the title, description, importance, category, interview probe, remove a requirement, or add a custom one.
 
-The user can:
-
-```text
-edit requirement title
-edit description
-change importance
-change category
-edit interview probe
-remove a requirement
-add a custom requirement
-```
+For this demo, the final Backend/Docker mission uses six clean requirements.
 
 ---
 
-### Step 3 — Create Job Mission — 25 seconds
+## Step 3 — Match Candidate Evidence — 25 seconds
 
-After review, I create the Job Mission.
+Next, HirePilot matches each job requirement against the candidate’s structured project evidence.
 
-HirePilot now calculates:
+For example, the candidate has strong Docker Compose evidence from an Inventory System project. But HirePilot also tracks interview risk separately, because having project evidence does not mean the candidate can explain the concept well in an interview.
 
-```text
-Evidence Fit
-Interview Risk
-Decision
-Next Action
-Battle Plan
-```
+This is where the product separates Evidence Fit from Interview Readiness.
+
+---
+
+## Step 4 — Mission Detail and Scores — 30 seconds
+
+After creating the mission, HirePilot calculates:
+
+* Evidence Fit: 77/100
+* Interview Risk: High / 77
+* Decision
+* Next action
+* Battle plan
 
 This mission becomes a persistent work object, not just a one-time chatbot response.
 
----
+Before any mock answer is submitted, the execution state is:
 
-### Step 4 — Explain the Key Product Insight — 35 seconds
+Execution: Not Evaluated Yet
 
-The strongest example is Docker Compose.
-
-The candidate has Docker Compose project evidence, so Evidence Fit can be strong.
-
-But HirePilot still marks Interview Risk as high because interviews often ask deeper questions:
-
-```text
-How do Docker Compose services communicate?
-Why does the backend use the database service name instead of localhost?
-What is Docker's internal DNS doing?
-How do health checks and startup dependencies work?
-```
-
-So the product separates:
-
-```text
-Resume/project evidence
-```
-
-from:
-
-```text
-Interview explanation readiness
-```
-
-That is the core value.
+That means the native evaluation path has not run yet.
 
 ---
 
-### Step 5 — Docker Weak Answer — 30 seconds
+## Step 5 — Native Lemma Function Proof — 25 seconds
+
+HirePilot V2.6 includes a native Lemma function called:
+
+hirepilot_evaluate_mock_answer
+
+The function is CLI verified with two direct payloads:
+
+* Weak Docker answer → Weak / 42 / High risk
+* Strong Docker answer → Strong / 88 / Low risk
+
+In the hosted app, the execution path is shown clearly. Before submitting an answer, it waits for evaluation. After the answer is submitted, the latest attempt runs through the Lemma Function path.
+
+---
+
+## Step 6 — Submit Weak Docker Answer — 35 seconds
 
 Now I submit a weak mock answer:
 
-```text
 Docker Compose helps run backend, frontend, and database together.
-```
 
-This answer is not wrong, but it is shallow.
+This answer is not completely wrong, but it is too shallow for an interview.
 
-HirePilot identifies that the candidate missed:
+HirePilot evaluates it through the native Lemma function and returns:
 
-```text
-internal Docker network
-service discovery by service name
-backend connecting to database hostname
-why localhost is wrong inside a container
-health checks and startup dependency
-```
+* Verdict: Weak
+* Score: 42/100
+* Risk: High
+* Risk Score: 78/100
+
+The system identifies missing concepts such as:
+
+* Internal Docker Network
+* Service Discovery by Service Name
+* Database Service Hostname
+* Localhost vs Container Hostname
+* Startup Dependencies and Health Checks
+
+This proves the key product insight: the candidate has Docker project evidence, but still has interview-readiness risk.
 
 ---
 
-### Step 6 — Adaptive Practice — 25 seconds
+## Step 7 — Adaptive Practice Loop — 25 seconds
 
 After the weak answer, HirePilot updates the mission.
 
 It updates:
 
-```text
-mock answer history
-weakness memory
-practice plan
-workflow trace
-mission status
-```
+* Weakness Memory
+* Practice Plan
+* Workflow Trace
+* Mission status
+* Latest Attempt state
 
-The practice plan becomes focused on the exact explanation gaps that could hurt the candidate in an interview.
+The updated practice plan becomes focused on the exact Docker explanation gaps that could hurt the candidate in an interview.
 
----
+For example:
 
-### Step 7 — Dashboard — 20 seconds
-
-The dashboard tracks all Job Missions.
-
-It shows:
-
-```text
-role
-company
-mission status
-Evidence Fit
-Interview Risk
-top weakness
-sync status
-last updated
-```
-
-This makes HirePilot a mission-control surface for job readiness.
+* Explain Docker Compose service networking
+* Clarify localhost versus container hostnames
+* Discuss startup dependencies and health checks
 
 ---
 
-### Step 8 — Lemma Sync — 25 seconds
+## Step 8 — Workflow Trace and State Inspector — 25 seconds
+
+The Workflow Trace shows the full Job Mission flow:
+
+* Created Job Mission
+* Loaded Candidate Profile
+* Extracted 6 Requirements
+* Matched Candidate Evidence
+* Calculated Evidence Fit Score
+* Calculated Interview Risk Score
+* Generated Battle Plan
+* Mock Answer Submitted
+* Mock Answer Evaluated
+* Weakness Memory Updated
+* Practice Plan Updated
+
+The State Inspector proves the app generated real structured artifacts:
+
+* job_requirements: 6
+* evidence_matches: 6
+* risk_factors: 6
+* mock_answers: 1
+* workflow_events: 11
+* latest_attempt_events: 4
+* weakness_memory: 3
+* practice_plan_items: 3
+
+---
+
+## Step 9 — Lemma Sync — 25 seconds
 
 Finally, I sync the mission to Lemma.
 
-HirePilot materializes mission artifacts into Lemma tables, including:
+HirePilot syncs schema-safe mission artifacts such as:
 
-```text
-candidate profile
-job mission
-job requirements
-evidence matches
-mock answers
-risk factors
-battle plan items
-weakness memory
-practice plan items
-```
+* candidate profile
+* job mission
+* job requirements
+* evidence matches
+* risk factors
+* battle plan items
+* weakness memory
+* practice plan items
 
-On repeated sync, the app shows:
+Richer app-state artifacts like workflow_events, mission_snapshots, and mock_answers remain visible in the UI and State Inspector, but are deferred from frontend sync for hosted stability.
 
-```text
-Created: 0
-```
-
-This proves the V2.1 idempotent sync protection is working.
+This keeps the demo stable while still preserving the full workflow state in the product experience.
 
 ---
 
-### Closing — 15 seconds
+## Closing — 15 seconds
 
-HirePilot AI helps candidates focus on the exact areas where they may fail under pressure, even when their projects look strong on paper.
+HirePilot AI helps candidates focus on the exact areas where they may fail under interview pressure, even when their projects look strong on paper.
 
-It turns job preparation into a persistent, structured, Lemma-powered workflow.
+It turns interview preparation into a persistent, structured, Lemma-powered Job Mission workflow.
 
----
+The main takeaway is:
 
-## Docker Weak Answer
-
-Use this exact weak answer during the demo:
-
-```text
-Docker Compose helps run backend, frontend, and database together.
-```
-
-Expected missing points:
-
-```text
-internal Docker network
-service discovery by service name
-backend connecting to db hostname
-why localhost is wrong inside backend container
-health checks/startup dependency
-```
-
-Expected explanation:
-
-```text
-The answer is too shallow. It describes what Docker Compose does but does not explain how containers communicate or how service discovery works.
-```
-
----
-
-## Expected Screenshots
-
-Capture these screenshots for README, submission, or demo backup.
-
-### Screenshot 1 — Create Mission
-
-Show:
-
-```text
-Job description input
-Extract Requirements button
-```
-
-### Screenshot 2 — Extracted Requirements
-
-Show:
-
-```text
-5–8 extracted requirements
-importance
-category
-interview probe
-```
-
-### Screenshot 3 — Mission Detail
-
-Show:
-
-```text
-Requirement Source: Live Job Description
-Evidence Fit score
-Interview Risk score
-Decision
-Next Action
-```
-
-### Screenshot 4 — Evidence Fit Table
-
-Show:
-
-```text
-Job Requirement
-Candidate Evidence
-Verdict
-Docker Compose row
-```
-
-### Screenshot 5 — Mock Answer Feedback
-
-Show:
-
-```text
-weak Docker answer
-missing concepts
-feedback
-```
-
-### Screenshot 6 — Weakness Memory / Practice Plan
-
-Show:
-
-```text
-updated weakness memory
-updated practice plan
-```
-
-### Screenshot 7 — Dashboard
-
-Show:
-
-```text
-mission row
-Evidence Fit
-Interview Risk
-top weakness
-sync status
-```
-
-### Screenshot 8 — Lemma Sync
-
-Show:
-
-```text
-Lemma sync completed
-Created / Updated / Skipped summary
-```
-
----
-
-## Final Judge Pitch
-
-HirePilot AI is not just a resume matcher.
-
-It solves a deeper problem:
-
-```text
-Candidates often have project evidence, but they do not know whether they can defend that evidence in an interview.
-```
-
-HirePilot turns a job description into a persistent Job Mission, extracts requirements, separates Evidence Fit from Interview Risk, adapts practice after weak mock answers, and syncs structured mission artifacts into Lemma tables.
-
-The core differentiator is:
-
-```text
-Evidence-backed fit + interview-readiness risk + adaptive practice memory
-```
-
-This makes the product useful for students, freshers, and early-career candidates preparing for real interviews.
+Evidence Fit is not Interview Readiness.

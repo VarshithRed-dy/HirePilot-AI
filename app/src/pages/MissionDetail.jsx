@@ -26,8 +26,15 @@ import { evaluateMockAnswer } from '../workflows/evaluateMockAnswer';
 import NativeWorkflowStatusPanel from '../components/NativeWorkflowStatusPanel';
 import WorkflowExecutionModeBadge from '../components/WorkflowExecutionModeBadge';
 import NativeLemmaFunctionProofCard from '../components/NativeLemmaFunctionProofCard';
+import { getDisplayExecutionMode } from '../utils/executionModeUtils';
 
 import { features } from '../config/features';
+
+
+
+function firstArray(...values) {
+  return values.find((value) => Array.isArray(value)) ?? [];
+}
 
 function getRequirementSourceLabel(missionState) {
   const source =
@@ -194,13 +201,15 @@ export default function MissionDetail() {
   
     try {
       setIsEvaluatingAnswer(true);
-    
+      setLemmaSyncResult(null);
+      setLemmaSyncError(null);
+  
       const updatedMission = await evaluateMockAnswer({
         missionState,
         answerText,
         candidateProfile,
       });
-    
+
       setMissionState(updatedMission);
       saveMissionToHistory(updatedMission);
     } catch (error) {
@@ -260,6 +269,10 @@ export default function MissionDetail() {
 
   function handleResetDemo() {
     clearState(DEMO_MISSION_STORAGE_KEY);
+  
+    localStorage.removeItem('hirepilot.missions.v3');
+    localStorage.removeItem('hirepilot.missionIndex.v3');
+  
     setMissionState(null);
     setLemmaSyncResult(null);
     setLemmaSyncError(null);
@@ -358,10 +371,8 @@ export default function MissionDetail() {
   
   const hasSubmittedMockAnswer = mockAnswers.length > 0;
   const currentMissionId = getExternalMissionId(missionState);
+  const displayExecutionMode = getDisplayExecutionMode(missionState);
 
-  function firstArray(...values) {
-    return values.find((value) => Array.isArray(value)) ?? [];
-  }
 
   return (
     <Stack gap="lg">
@@ -372,7 +383,7 @@ export default function MissionDetail() {
             loading={lemmaSyncLoading}
             disabled={lemmaSyncLoading}
           >
-            Test Lemma Sync Path
+            Sync Mission to Lemma
           </Button>
 
           <Button component={Link} to="/dashboard" variant="light">
@@ -386,7 +397,7 @@ export default function MissionDetail() {
           onClick={handleResetDemo}
           disabled={lemmaSyncLoading}
         >
-          Reset Demo State
+          Clear Local Demo History
         </Button>
       </Group>
 
@@ -408,9 +419,9 @@ export default function MissionDetail() {
 
           {lemmaSyncResult.skipped > 0 && (
             <Text size="xs" c="dimmed" mt="xs">
-              Some records were skipped because they were already synced or deferred for
-              hosted stability. Rich workflow/debug artifacts remain available in app
-              state and the State Inspector.
+              Skipped includes records intentionally deferred from frontend sync for
+              hosted stability. Rich app-state artifacts remain visible in the UI and
+              State Inspector: workflow_events, mission_snapshots, and mock_answers.
             </Text>
           )}
         </Alert>
@@ -434,18 +445,10 @@ export default function MissionDetail() {
             Evidence Source: {getEvidenceSourceLabel(missionState)}
           </Text>
 
-          <WorkflowExecutionModeBadge
-            mode={
-              missionState.mockAnswerExecutionMode ||
-              missionState.mock_answer_execution_mode ||
-              missionState.executionMode ||
-              missionState.execution_mode ||
-              'local_fallback'
-            }
-          />
+          <WorkflowExecutionModeBadge mode={displayExecutionMode} />
 
-          {missionState?.latestAttemptNumber ||
-          missionState?.latest_attempt_number ? (
+          {displayExecutionMode !== 'not_evaluated' &&
+          (missionState?.latestAttemptNumber || missionState?.latest_attempt_number) ? (
             <Text size="xs" c="dimmed">
               Attempt #
               {missionState.latestAttemptNumber ||
@@ -467,15 +470,9 @@ export default function MissionDetail() {
         </Stack>
       </Alert>
 
-      <NativeLemmaFunctionProofCard
-        executionMode={
-          missionState.mockAnswerExecutionMode ||
-          missionState.mock_answer_execution_mode ||
-          missionState.executionMode ||
-          missionState.execution_mode ||
-          'local_fallback'
-        }
-      />
+      <NativeLemmaFunctionProofCard missionState={missionState} />
+
+      <NativeWorkflowStatusPanel missionState={missionState} /> 
 
       <ScoreExplanation />
 
@@ -517,11 +514,7 @@ export default function MissionDetail() {
         practicePlanCount={practicePlan.length}
       />
 
-      <NativeWorkflowStatusPanel missionState={missionState} /> 
-
-      <WorkflowTrace
-        workflowEvents={missionState.workflowEvents || missionState.workflow_events || []}
-      />
+      <WorkflowTrace workflowEvents={workflowEvents} />
     </Stack>
   );
 }
